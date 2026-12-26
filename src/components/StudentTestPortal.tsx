@@ -37,7 +37,7 @@ export function StudentTestPortal({
 }) {
   const [codeInput, setCodeInput] = useState(initialCode.toUpperCase());
   const [school, setSchool] = useState({
-    school_name: 'SRMS College',
+    school_name: 'SRM Public School',
     address: '',
     phone: '',
     principal_name: 'Principal',

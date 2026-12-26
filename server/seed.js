@@ -37,7 +37,7 @@ export function seedDatabase({ force = false } = {}) {
 
   // 1. Settings (Warm customizable defaults — editable anytime in Settings)
   const defaultSettings = {
-    school_name: 'SRMS College',
+    school_name: 'SRM Public School',
     tagline: 'Nurturing Knowledge, Character & Excellence (Classes I – XII)',
     dedication_note: '',
     principal_name: 'Shri Rajeshwar Sharma',

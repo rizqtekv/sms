@@ -21,7 +21,7 @@ import { LogsPage } from './pages/LogsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 const DEFAULT_SCHOOL: SchoolSettings = {
-  school_name: 'SRMS College',
+  school_name: 'SRM Public School',
   tagline: 'Nurturing Knowledge, Character & Excellence (Classes I – XII)',
   dedication_note: '',
   principal_name: 'Principal',

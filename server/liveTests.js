@@ -791,7 +791,7 @@ export function registerLiveTestRoutes(app, { requireAuth, requireRoles, safe })
     const s = getAllSettings();
     res.json({
       school: {
-        school_name: s.school_name || 'SRMS College',
+        school_name: s.school_name || 'SRM Public School',
         tagline: s.tagline || '',
         principal_name: s.principal_name || 'Principal',
         address: s.address || '',

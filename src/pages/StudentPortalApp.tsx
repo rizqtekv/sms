@@ -318,7 +318,7 @@ export function StudentPortalApp({
               </div>
               <div className="min-w-0">
                 <p className="text-[11px] uppercase tracking-[0.2em] text-amber-200 font-bold">Student Portal</p>
-                <p className="text-sm font-semibold truncate">{school?.school_name || 'SRMS College'}</p>
+                <p className="text-sm font-semibold truncate">{school?.school_name || 'SRM Public School'}</p>
               </div>
             </div>
             <ThemeToggle variant="onDark" className="lg:hidden" />
@@ -588,7 +588,7 @@ export function StudentPortalApp({
         <button
           onClick={() => onNavigate('/student/dashboard')}
           className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
-          title={school?.school_name || 'SRMS College'}
+          title={school?.school_name || 'SRM Public School'}
         >
           {school?.school_logo_data ? (
             <img src={school.school_logo_data} alt="" className="w-10 h-10 rounded-xl object-contain bg-white p-0.5 shrink-0" />
@@ -599,7 +599,7 @@ export function StudentPortalApp({
           )}
           {!isCollapsed && (
             <div className="min-w-0">
-              <p className="font-display font-bold text-sm truncate tracking-tight">{school?.school_name || 'SRMS College'}</p>
+              <p className="font-display font-bold text-sm truncate tracking-tight">{school?.school_name || 'SRM Public School'}</p>
               <p className="text-[11px] text-amber-200/85 font-medium leading-none mt-0.5">Student Portal</p>
             </div>
           )}
@@ -852,7 +852,7 @@ export function StudentPortalApp({
                       Welcome back, {student.full_name}
                     </h1>
                     <p className="text-xs sm:text-sm text-teal-100/90 mt-1.5">
-                      {school?.school_name || 'SRMS College'}
+                      {school?.school_name || 'SRM Public School'}
                       {overview.classTeacher ? ` • Class Teacher: ${overview.classTeacher.full_name}` : ''}
                     </p>
                   </div>
@@ -1082,7 +1082,7 @@ export function StudentPortalApp({
                       </div>
                     ) : null}
                     <p className="text-stone-500 pt-1">
-                      <strong>{school?.school_name || 'SRMS College'}</strong>
+                      <strong>{school?.school_name || 'SRM Public School'}</strong>
                       {school?.phone ? ` • ${school.phone}` : ''}
                     </p>
                   </div>
@@ -1277,7 +1277,7 @@ export function StudentPortalApp({
                       Class {classRoman(student.class_num)}–{student.section} Weekly Timetable
                     </h3>
                     <p className="text-[11px] text-teal-200/85">
-                      {school?.school_name || 'SRMS College'} • Session {school?.academic_year || '2026-27'}
+                      {school?.school_name || 'SRM Public School'} • Session {school?.academic_year || '2026-27'}
                     </p>
                   </div>
                   <Badge tone="amber">Today: {todayShort}</Badge>

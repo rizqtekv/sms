@@ -382,10 +382,25 @@ export function initSchema() {
     WHERE key = 'dedication_note' AND value LIKE '%very first mentor%'
   `).run();
 
-  // Replace placeholder school address with SRMS College real address
+  // Replace placeholder school address with SRM Public School real address
   db.prepare(`
     UPDATE settings SET value = 'Itauaa Kedarnath Bhojipura Bareilly 243202'
     WHERE key = 'address' AND (value = '' OR value LIKE '%Lucknow%')
+  `).run();
+
+  // Rename legacy SRMS College branding to SRM Public School
+  db.prepare(`
+    UPDATE settings SET value = 'SRM Public School'
+    WHERE key = 'school_name' AND value = 'SRMS College'
+  `).run();
+  db.prepare(`
+    UPDATE notices SET title = REPLACE(title, 'SRMS College', 'SRM Public School'),
+      body = REPLACE(body, 'SRMS College', 'SRM Public School')
+    WHERE title LIKE '%SRMS College%' OR body LIKE '%SRMS College%'
+  `).run();
+  db.prepare(`
+    UPDATE activity_logs SET title = REPLACE(title, 'SRMS College', 'SRM Public School')
+    WHERE title LIKE '%SRMS College%'
   `).run();
 }
 

@@ -272,7 +272,7 @@ export function SmartResultsView({
                     <GraduationCap className="w-5 h-5" />
                   </div>
                 )}
-                <h2 className="font-serif-doc text-xl font-bold text-[#0f4c5c] uppercase">{school?.school_name || 'SRMS College'}</h2>
+                <h2 className="font-serif-doc text-xl font-bold text-[#0f4c5c] uppercase">{school?.school_name || 'SRM Public School'}</h2>
                 <p className="text-[11px] text-stone-500">{school?.address}</p>
                 <span className="inline-block mt-2 px-3 py-0.5 rounded-full bg-[#0f4c5c] text-amber-200 text-[10px] font-bold uppercase tracking-widest">
                   Student Progress Report — {printExam.exam.name}
@@ -796,7 +796,7 @@ export function SmartFeesView({
             <div className="print-sheet bg-white rounded-xl border-2 border-[#0f4c5c]/25 p-6 text-stone-900 space-y-4">
               <div className="flex items-start justify-between border-b-2 border-[#0f4c5c] pb-3 gap-2">
                 <div>
-                  <h2 className="font-serif-doc text-lg font-bold text-[#0f4c5c] uppercase">{school?.school_name || 'SRMS College'}</h2>
+                  <h2 className="font-serif-doc text-lg font-bold text-[#0f4c5c] uppercase">{school?.school_name || 'SRM Public School'}</h2>
                   <p className="text-[11px] text-stone-500">{school?.address}</p>
                 </div>
                 <div className="text-right text-xs">
@@ -930,7 +930,7 @@ export function SmartProfileView({
           </div>
 
           <div className="px-5 py-3 bg-[#faf9f6] border-t border-stone-200 flex items-center justify-between text-[11px] text-stone-500">
-            <span>{school?.school_name || 'SRMS College'} • Session {school?.academic_year || '2026-27'}</span>
+            <span>{school?.school_name || 'SRM Public School'} • Session {school?.academic_year || '2026-27'}</span>
             <Badge tone="emerald">{student.status}</Badge>
           </div>
         </div>

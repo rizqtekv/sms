@@ -54,7 +54,7 @@ export function registerLogRoutes(app, { requireAuth, requireRoles, safe }) {
     logActivity({
       category: 'system',
       severity: 'success',
-      title: 'SRMS College portal initialized',
+      title: 'SRM Public School portal initialized',
       message: 'Real-time notifications and audit logging are active.',
       actor: 'System',
     });

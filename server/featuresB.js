@@ -11,7 +11,7 @@ export function registerBatchBRoutes(app, { requireAuth, requireRoles, requireSt
       INSERT INTO notices (kind, title, body, target_class, target_section, pinned, posted_by)
       VALUES ('notice', ?, ?, 0, 'all', 1, 'Principal')
     `).run(
-      'Welcome to SRMS College Digital Portal',
+      'Welcome to SRM Public School Digital Portal',
       'Students and teachers can now access live timetables, online tests, daily homework, attendance, and printable certificates right from this portal.'
     );
   }

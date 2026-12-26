@@ -31,7 +31,7 @@ export function LoginPage({
   onOpenStudentTest: () => void;
 }) {
   const [school, setSchool] = useState({
-    school_name: 'SRMS College',
+    school_name: 'SRM Public School',
     tagline: 'Nurturing Knowledge, Character & Excellence (Classes I – XII)',
     academic_year: '2026-27',
     principal_name: '',
