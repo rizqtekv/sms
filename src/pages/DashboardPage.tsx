@@ -273,12 +273,13 @@ export function DashboardPage({
             <div className="h-36">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={feeCollectionTrend.slice(-6)}>
-                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#78716c' }} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
                   <Tooltip
-                    contentStyle={{ borderRadius: 10, borderColor: '#e7e5e4', fontSize: 12 }}
+                    contentStyle={tooltipStyle}
+                    cursor={{ fill: isDark ? 'rgba(251,191,36,0.10)' : 'rgba(217,119,6,0.08)' }}
                     formatter={(v: any) => [formatCurrency(v, sym), 'Collected']}
                   />
-                  <Bar dataKey="collected" fill="#d97706" radius={[5, 5, 0, 0]} maxBarSize={28} />
+                  <Bar dataKey="collected" fill={isDark ? '#f59e0b' : '#d97706'} radius={[5, 5, 0, 0]} maxBarSize={28} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

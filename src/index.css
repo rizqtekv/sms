@@ -12,7 +12,7 @@
     font-family: var(--font-sans);
     background-color: #faf9f6;
     color: #1c1917;
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -156,13 +156,21 @@
 
   /* ---- Borders & Dividers ---- */
   html.dark .border-stone-100,
-  html.dark .divide-stone-100 > :not(:first-child) {
+  html.dark .border-stone-100\/80,
+  html.dark .divide-stone-100 > :not(:first-child),
+  html.dark .divide-stone-100 > :not(:last-child),
+  html.dark .divide-stone-100 > * {
     border-color: #1d2c33;
   }
   html.dark .border-stone-200,
   html.dark .border-stone-200\/90,
   html.dark .border-stone-200\/80,
-  html.dark .divide-stone-200 > :not(:first-child) {
+  html.dark .border-stone-200\/70,
+  html.dark .border-stone-200\/60,
+  html.dark .border-stone-200\/50,
+  html.dark .divide-stone-200 > :not(:first-child),
+  html.dark .divide-stone-200 > :not(:last-child),
+  html.dark .divide-stone-200 > * {
     border-color: #24353e;
   }
   html.dark .border-stone-300 {
