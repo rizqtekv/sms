@@ -1228,8 +1228,79 @@ app.put('/api/staff/:id', requireAuth, requireRoles('admin'), safe((req, res) =>
 }));
 
 app.delete('/api/staff/:id', requireAuth, requireRoles('admin'), safe((req, res) => {
-  db.prepare('DELETE FROM staff WHERE id = ?').run(Number(req.params.id));
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT full_name, employee_code FROM staff WHERE id = ?').get(id);
+  db.prepare('DELETE FROM staff WHERE id = ?').run(id);
+  if (existing) {
+    logActivity({
+      category: 'staff',
+      severity: 'warning',
+      title: `Staff Removed: ${existing.full_name}`,
+      message: `Removed ${existing.full_name} (${existing.employee_code}) from faculty directory.`,
+      actor: req.user.full_name,
+    });
+  }
   res.json({ ok: true });
+}));
+
+app.post('/api/staff/bulk-delete', requireAuth, requireRoles('admin'), safe((req, res) => {
+  const raw = Array.isArray(req.body?.staffIds) ? req.body.staffIds : [];
+  const ids = [...new Set(raw.map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0))];
+  if (!ids.length) {
+    return res.status(400).json({ error: 'Please select at least one staff member to delete.' });
+  }
+  const placeholders = ids.map(() => '?').join(',');
+  const delStmt = db.prepare(`DELETE FROM staff WHERE id IN (${placeholders})`);
+  let deleted = 0;
+  db.exec('BEGIN');
+  try {
+    const info = delStmt.run(...ids);
+    deleted = Number(info.changes || 0);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  logActivity({
+    category: 'staff',
+    severity: 'warning',
+    title: `Bulk Deleted ${deleted} Staff Member${deleted === 1 ? '' : 's'}`,
+    message: `Admin removed ${deleted} selected staff record${deleted === 1 ? '' : 's'}.`,
+    actor: req.user.full_name,
+  });
+  res.json({ ok: true, deleted });
+}));
+
+app.post('/api/staff/bulk-status', requireAuth, requireRoles('admin'), safe((req, res) => {
+  const raw = Array.isArray(req.body?.staffIds) ? req.body.staffIds : [];
+  const ids = [...new Set(raw.map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0))];
+  const nextStatus = String(req.body?.status || '').trim();
+  if (!ids.length) {
+    return res.status(400).json({ error: 'Please select at least one staff member.' });
+  }
+  if (!['active', 'on_leave', 'inactive'].includes(nextStatus)) {
+    return res.status(400).json({ error: 'Invalid status value.' });
+  }
+  const placeholders = ids.map(() => '?').join(',');
+  const updStmt = db.prepare(`UPDATE staff SET status = ? WHERE id IN (${placeholders})`);
+  let updated = 0;
+  db.exec('BEGIN');
+  try {
+    const info = updStmt.run(nextStatus, ...ids);
+    updated = Number(info.changes || 0);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  logActivity({
+    category: 'staff',
+    severity: 'info',
+    title: `Updated Status for ${updated} Staff Member${updated === 1 ? '' : 's'}`,
+    message: `Set status to "${nextStatus.replace('_', ' ')}" for ${updated} selected member${updated === 1 ? '' : 's'}.`,
+    actor: req.user.full_name,
+  });
+  res.json({ ok: true, updated, status: nextStatus });
 }));
 
 app.get('/api/timetable', requireAuth, safe((req, res) => {
