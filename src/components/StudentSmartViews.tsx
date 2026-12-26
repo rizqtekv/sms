@@ -865,7 +865,7 @@ export function SmartProfileView({
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
       {/* Left: Digital Student ID Card + Full Details */}
       <div className="xl:col-span-7 space-y-4">
-        <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
+        <div className="print-sheet bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
           {/* Branded ID Header */}
           <div className="px-6 py-5 bg-gradient-to-r from-[#092f39] via-[#0f4c5c] to-[#15626e] text-white flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
@@ -934,8 +934,8 @@ export function SmartProfileView({
         </div>
       </div>
 
-      {/* Right: Account Security Card */}
-      <div className="xl:col-span-5 space-y-4">
+      {/* Right: Account Security Card (never printed with ID card) */}
+      <div className="xl:col-span-5 space-y-4 no-print">
         <form onSubmit={onChangePassword} className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4 text-sm">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 text-[#0f4c5c] flex items-center justify-center shrink-0">

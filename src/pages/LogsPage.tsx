@@ -207,7 +207,7 @@ export function LogsPage({
               <div
                 key={l.id}
                 className={`px-5 py-3.5 flex items-start justify-between gap-4 hover:bg-stone-50/80 transition ${
-                  l.is_read === 0 ? 'bg-teal-50/35' : ''
+                  l.is_read === 0 ? 'bg-teal-50/40' : ''
                 }`}
               >
                 <div className="flex items-start gap-3 min-w-0">
