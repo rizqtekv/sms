@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Save, Download, RotateCcw, Lock, Heart, Upload, Users, UserPlus, Trash2, KeyRound, GraduationCap } from 'lucide-react';
+import { Save, Download, RotateCcw, Lock, Heart, Upload, Users, UserPlus, Trash2, KeyRound, GraduationCap, Sun, Moon } from 'lucide-react';
 import { api } from '../api';
 import { SchoolSettings, User } from '../types';
 import { Badge } from '../components/ui';
+import { useTheme } from '../theme';
 
 export function SettingsPage({
   school,
@@ -19,6 +20,7 @@ export function SettingsPage({
   const [saving, setSaving] = useState(false);
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '' });
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const { theme, setTheme } = useTheme();
 
   // Staff User Accounts Management
   const [accounts, setAccounts] = useState<any[]>([]);
@@ -112,6 +114,36 @@ export function SettingsPage({
         <p className="text-sm text-stone-500">
           Customize your teacher’s school name, dedication note, principal, address & receipt prefixes. Changes immediately update every report card and receipt.
         </p>
+      </div>
+
+      {/* Appearance / Dark Mode Card */}
+      <div className="bg-white rounded-2xl border border-stone-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 className="font-bold text-stone-900 font-display text-base">Appearance & Theme</h3>
+          <p className="text-xs text-stone-500 mt-0.5">
+            Switch between warm Light mode and eye-friendly Dark mode. Printed report cards and receipts always stay crisp white.
+          </p>
+        </div>
+        <div className="inline-flex items-center p-1 rounded-xl bg-stone-100 border border-stone-200 shrink-0 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setTheme('light')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              theme === 'light' ? 'bg-white text-[#0f4c5c] shadow-sm' : 'text-stone-500 hover:text-stone-800'
+            }`}
+          >
+            <Sun className="w-3.5 h-3.5" /> Light
+          </button>
+          <button
+            type="button"
+            onClick={() => setTheme('dark')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              theme === 'dark' ? 'bg-white text-[#0f4c5c] shadow-sm' : 'text-stone-500 hover:text-stone-800'
+            }`}
+          >
+            <Moon className="w-3.5 h-3.5" /> Dark
+          </button>
+        </div>
       </div>
 
       <form onSubmit={saveSettings} className="bg-white rounded-2xl border border-stone-200 p-6 space-y-5">

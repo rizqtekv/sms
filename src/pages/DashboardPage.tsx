@@ -24,6 +24,7 @@ import { api } from '../api';
 import { PageId, SchoolSettings } from '../types';
 import { formatCurrency, formatDate } from '../utils';
 import { Badge, LoadingState, StatCard } from '../components/ui';
+import { useTheme } from '../theme';
 
 export function DashboardPage({
   school,
@@ -34,7 +35,20 @@ export function DashboardPage({
 }) {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const { isDark } = useTheme();
   const sym = school.currency_symbol || '₹';
+
+  const gridColor = isDark ? '#24353e' : '#e7e5e4';
+  const tickColor = isDark ? '#9fb4bd' : '#57534e';
+  const barColor = isDark ? '#2dd4bf' : '#0f4c5c';
+  const areaColor = isDark ? '#34d399' : '#15803d';
+  const tooltipStyle = {
+    borderRadius: 12,
+    borderColor: isDark ? '#314650' : '#e7e5e4',
+    backgroundColor: isDark ? '#121c21' : '#ffffff',
+    color: isDark ? '#edf3f5' : '#1c1917',
+    fontSize: 12,
+  };
 
   useEffect(() => {
     api('/api/dashboard')
@@ -147,14 +161,15 @@ export function DashboardPage({
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={enrollmentByClass}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#57534e' }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#57534e' }} axisLine={false} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 12, fill: tickColor }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: tickColor }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ borderRadius: 12, borderColor: '#e7e5e4', fontSize: 12 }}
+                  contentStyle={tooltipStyle}
+                  cursor={{ fill: isDark ? 'rgba(45,212,191,0.08)' : 'rgba(15,76,92,0.06)' }}
                   formatter={(v: any) => [`${v} students`, 'Enrolled']}
                 />
-                <Bar dataKey="count" fill="#0f4c5c" radius={[6, 6, 0, 0]} maxBarSize={36} />
+                <Bar dataKey="count" fill={barColor} radius={[6, 6, 0, 0]} maxBarSize={36} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -170,18 +185,18 @@ export function DashboardPage({
               <AreaChart data={attendanceTrend}>
                 <defs>
                   <linearGradient id="attGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#15803d" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#15803d" stopOpacity={0} />
+                    <stop offset="5%" stopColor={areaColor} stopOpacity={0.28} />
+                    <stop offset="95%" stopColor={areaColor} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#57534e' }} axisLine={false} tickLine={false} />
-                <YAxis domain={[60, 100]} tick={{ fontSize: 11, fill: '#57534e' }} axisLine={false} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
+                <YAxis domain={[60, 100]} tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ borderRadius: 12, borderColor: '#e7e5e4', fontSize: 12 }}
+                  contentStyle={tooltipStyle}
                   formatter={(v: any) => [`${v}%`, 'Present']}
                 />
-                <Area type="monotone" dataKey="rate" stroke="#15803d" strokeWidth={2.5} fill="url(#attGrad)" />
+                <Area type="monotone" dataKey="rate" stroke={areaColor} strokeWidth={2.5} fill="url(#attGrad)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

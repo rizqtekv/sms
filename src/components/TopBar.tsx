@@ -24,6 +24,7 @@ import {
 import { api } from '../api';
 import { PageId, SchoolSettings, Student, StaffMember, User } from '../types';
 import { classRoman, getInitials } from '../utils';
+import { ThemeToggle } from '../theme';
 
 const PAGE_META: Record<PageId, { title: string; group: string }> = {
   dashboard: { title: 'Dashboard', group: 'Overview' },
@@ -61,6 +62,7 @@ export function TopBar({
 }) {
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [results, setResults] = useState<{ students: Student[]; staff: StaffMember[] }>({ students: [], staff: [] });
   const [searching, setSearching] = useState(false);
 
@@ -175,7 +177,8 @@ export function TopBar({
   const totalHits = results.students.length + results.staff.length;
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-stone-200/90 px-4 sm:px-6 flex items-center justify-between gap-4 no-print shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+    <>
+    <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-stone-200/90 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 no-print shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
       {/* Left: mobile menu + breadcrumb/title */}
       <div className="flex items-center gap-3 min-w-0">
         <button
@@ -297,12 +300,28 @@ export function TopBar({
         )}
       </div>
 
-      {/* Right: Date chip, Quick Action (+), User menu */}
-      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+      {/* Right: Date chip, Search (mobile), Theme, Bell, Quick Action (+), User menu */}
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#f6f5f1] border border-stone-200/80 text-xs font-medium text-stone-600">
           <CalendarDays className="w-3.5 h-3.5 text-[#0f4c5c]" />
           <span>{todayLabel}</span>
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMobileSearchOpen((v) => !v);
+            setNotifOpen(false);
+            setQuickOpen(false);
+            setProfileOpen(false);
+          }}
+          aria-label="Search"
+          className="md:hidden w-9 h-9 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 flex items-center justify-center text-stone-600 transition cursor-pointer"
+        >
+          <Search className="w-4 h-4" />
+        </button>
+
+        <ThemeToggle />
 
         {/* Live Notification Bell */}
         <div ref={notifRef} className="relative">
@@ -325,7 +344,7 @@ export function TopBar({
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden z-50">
+            <div className="fixed inset-x-3 top-[68px] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96 rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden z-50">
               <div className="px-4 py-3 bg-[#faf9f6] border-b border-stone-200 flex items-center justify-between">
                 <div>
                   <p className="text-xs font-bold text-stone-900">Live Notifications</p>
@@ -482,5 +501,79 @@ export function TopBar({
         </div>
       </div>
     </header>
+
+    {/* Mobile Search Drawer */}
+    {mobileSearchOpen && (
+      <div className="md:hidden sticky top-16 z-20 bg-white border-b border-stone-200 px-3 py-2.5 shadow-sm no-print">
+        <div className="relative">
+          <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search students, admission no., teachers..."
+            className="w-full h-10 pl-9 pr-9 rounded-xl bg-[#f6f5f1] border border-stone-200 text-sm text-stone-800 focus:outline-none focus:border-[#0f4c5c]"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              if (query) setQuery('');
+              else setMobileSearchOpen(false);
+            }}
+            aria-label="Close search"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-stone-400 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        {query.trim().length > 0 && (
+          <div className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-stone-200 divide-y divide-stone-100 bg-white">
+            {searching ? (
+              <p className="px-3 py-3 text-xs text-stone-500 text-center">Searching...</p>
+            ) : totalHits === 0 ? (
+              <p className="px-3 py-3 text-xs text-stone-500 text-center">No matches found</p>
+            ) : (
+              <>
+                {results.students.map((s) => (
+                  <button
+                    key={`ms-${s.id}`}
+                    onClick={() => {
+                      onSelect('students');
+                      setMobileSearchOpen(false);
+                      setQuery('');
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2.5 text-left text-xs hover:bg-stone-50 cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-stone-900 truncate">{s.full_name}</p>
+                      <p className="text-[11px] text-stone-500 font-mono truncate">{s.admission_no}</p>
+                    </div>
+                    <span className="text-[11px] font-bold text-[#0f4c5c] shrink-0">{classRoman(s.class_num)}-{s.section}</span>
+                  </button>
+                ))}
+                {results.staff.map((m) => (
+                  <button
+                    key={`mt-${m.id}`}
+                    onClick={() => {
+                      onSelect('staff');
+                      setMobileSearchOpen(false);
+                      setQuery('');
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2.5 text-left text-xs hover:bg-stone-50 cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-stone-900 truncate">{m.full_name}</p>
+                      <p className="text-[11px] text-stone-500 truncate">{m.designation}</p>
+                    </div>
+                    <span className="text-[10px] font-mono text-amber-800 shrink-0">{m.employee_code}</span>
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    )}
+    </>
   );
 }

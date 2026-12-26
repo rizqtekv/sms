@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
@@ -11,6 +12,8 @@
     font-family: var(--font-sans);
     background-color: #faf9f6;
     color: #1c1917;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3, .font-display {
@@ -20,6 +23,11 @@
   .font-serif-doc {
     font-family: var(--font-serif);
   }
+}
+
+/* Smooth touch scrolling on tables and horizontal containers */
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Custom scrollbar */
@@ -38,6 +46,407 @@
   background: #a8a29e;
 }
 
+/* =====================================================================
+   FULL DARK MODE SYSTEM (Screen only — Print/PDF stays crisp white!)
+   Refined Obsidian Teal-Charcoal palette matching SRMS College brand
+   ===================================================================== */
+@media screen {
+  html.dark {
+    color-scheme: dark;
+    background-color: #0b1215;
+    color: #e9f0f2;
+  }
+
+  html.dark body {
+    background-color: #0b1215;
+    color: #e9f0f2;
+  }
+
+  html.dark ::-webkit-scrollbar-thumb {
+    background: #2f434d;
+  }
+  html.dark ::-webkit-scrollbar-thumb:hover {
+    background: #425b67;
+  }
+
+  /* ---- Core page & card surfaces ---- */
+  html.dark .bg-\[\#faf9f6\] {
+    background-color: #0b1215;
+  }
+  html.dark .bg-\[\#f6f5f1\],
+  html.dark .bg-\[\#faf8f4\] {
+    background-color: #17242a;
+  }
+  html.dark .bg-white,
+  html.dark .bg-white\/95,
+  html.dark .bg-white\/90 {
+    background-color: #121c21;
+  }
+  html.dark header.bg-white\/95 {
+    background-color: rgba(18, 28, 33, 0.92);
+  }
+  html.dark .bg-stone-50,
+  html.dark .bg-stone-50\/90,
+  html.dark .bg-stone-50\/80,
+  html.dark .bg-stone-50\/70,
+  html.dark .bg-stone-50\/60,
+  html.dark .bg-stone-50\/50 {
+    background-color: #162228;
+  }
+  html.dark .bg-stone-100,
+  html.dark .bg-stone-100\/80,
+  html.dark .bg-stone-100\/70 {
+    background-color: #1b2a31;
+  }
+  html.dark .bg-stone-200,
+  html.dark .bg-stone-200\/70,
+  html.dark .bg-stone-200\/60 {
+    background-color: #24353d;
+  }
+
+  /* Keep active sidebar pill sleekly elevated on dark rail */
+  html.dark aside nav button.bg-white {
+    background-color: #1d323a;
+    color: #f3f7f8;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(94, 234, 212, 0.22);
+  }
+  html.dark aside nav button.bg-white svg {
+    color: #fcd34d;
+  }
+
+  /* Preserve pure white inside printable paper previews so certificates/report cards look accurate */
+  html.dark .print-sheet,
+  html.dark .print-sheet .bg-white,
+  html.dark .print-sheet.bg-white {
+    background-color: #ffffff;
+    color: #111827;
+  }
+  html.dark .print-sheet .text-stone-900,
+  html.dark .print-sheet .text-stone-800,
+  html.dark .print-sheet .text-stone-700,
+  html.dark .print-sheet .text-stone-600 {
+    color: #1f2937;
+  }
+  html.dark .print-sheet .text-stone-500,
+  html.dark .print-sheet .text-stone-400 {
+    color: #6b7280;
+  }
+  html.dark .print-sheet .border-stone-200,
+  html.dark .print-sheet .border-stone-300,
+  html.dark .print-sheet .border-stone-400 {
+    border-color: #d1d5db;
+  }
+  html.dark .print-sheet .bg-stone-50,
+  html.dark .print-sheet .bg-stone-100,
+  html.dark .print-sheet .bg-\[\#faf9f6\] {
+    background-color: #f8fafc;
+  }
+  html.dark .print-sheet table,
+  html.dark .print-sheet tr,
+  html.dark .print-sheet td,
+  html.dark .print-sheet th {
+    border-color: #cbd5e1;
+  }
+
+  /* Keep uploaded logo backdrop clean */
+  html.dark img.bg-white {
+    background-color: #ffffff;
+  }
+
+  /* ---- Borders & Dividers ---- */
+  html.dark .border-stone-100,
+  html.dark .divide-stone-100 > :not(:first-child) {
+    border-color: #1d2c33;
+  }
+  html.dark .border-stone-200,
+  html.dark .border-stone-200\/90,
+  html.dark .border-stone-200\/80,
+  html.dark .divide-stone-200 > :not(:first-child) {
+    border-color: #24353e;
+  }
+  html.dark .border-stone-300 {
+    border-color: #314650;
+  }
+
+  /* ---- Typography ---- */
+  html.dark .text-stone-950,
+  html.dark .text-stone-900 {
+    color: #f2f6f7;
+  }
+  html.dark .text-stone-800 {
+    color: #dbe6ea;
+  }
+  html.dark .text-stone-700 {
+    color: #c2d1d7;
+  }
+  html.dark .text-stone-600 {
+    color: #9fb4bd;
+  }
+  html.dark .text-stone-500 {
+    color: #849ca6;
+  }
+  html.dark .text-stone-400 {
+    color: #6c8590;
+  }
+
+  /* Ensure deep teal text accents stay legible in dark mode */
+  html.dark .text-\[\#0f4c5c\],
+  html.dark .text-\[\#0c3945\] {
+    color: #5eead4;
+  }
+  html.dark .hover\:text-\[\#0f4c5c\]:hover {
+    color: #99f6e4;
+  }
+  html.dark .hover\:border-\[\#0f4c5c\]:hover {
+    border-color: #2dd4bf;
+  }
+
+  /* ---- Soft tinted surfaces, badges & subject chips ---- */
+  html.dark .bg-teal-50,
+  html.dark .bg-teal-50\/90,
+  html.dark .bg-teal-50\/75,
+  html.dark .bg-teal-50\/70,
+  html.dark .bg-teal-50\/60,
+  html.dark .bg-teal-50\/50,
+  html.dark .bg-teal-50\/40,
+  html.dark .bg-teal-50\/20 {
+    background-color: rgba(20, 184, 166, 0.14);
+  }
+  html.dark .border-teal-200,
+  html.dark .border-teal-200\/85 {
+    border-color: rgba(45, 212, 191, 0.30);
+  }
+  html.dark .text-teal-800,
+  html.dark .text-teal-900,
+  html.dark .text-teal-950 {
+    color: #5eead4;
+  }
+
+  html.dark .bg-emerald-50,
+  html.dark .bg-emerald-50\/90,
+  html.dark .bg-emerald-50\/80,
+  html.dark .bg-emerald-50\/60,
+  html.dark .bg-emerald-50\/50 {
+    background-color: rgba(16, 185, 129, 0.14);
+  }
+  html.dark .border-emerald-200,
+  html.dark .border-emerald-200\/85,
+  html.dark .border-emerald-300 {
+    border-color: rgba(52, 211, 153, 0.30);
+  }
+  html.dark .text-emerald-700,
+  html.dark .text-emerald-800,
+  html.dark .text-emerald-900,
+  html.dark .text-emerald-950 {
+    color: #6ee7b7;
+  }
+
+  html.dark .bg-amber-50,
+  html.dark .bg-amber-50\/90,
+  html.dark .bg-amber-50\/80,
+  html.dark .bg-amber-50\/70,
+  html.dark .bg-amber-50\/60,
+  html.dark .bg-amber-50\/50 {
+    background-color: rgba(245, 158, 11, 0.14);
+  }
+  html.dark .border-amber-200,
+  html.dark .border-amber-200\/85,
+  html.dark .border-amber-300 {
+    border-color: rgba(251, 191, 36, 0.32);
+  }
+  html.dark .text-amber-700,
+  html.dark .text-amber-800,
+  html.dark .text-amber-900,
+  html.dark .text-amber-950 {
+    color: #fcd34d;
+  }
+
+  html.dark .bg-rose-50,
+  html.dark .bg-rose-50\/90,
+  html.dark .bg-rose-50\/80,
+  html.dark .bg-rose-50\/70,
+  html.dark .bg-rose-50\/50 {
+    background-color: rgba(244, 63, 94, 0.15);
+  }
+  html.dark .border-rose-200,
+  html.dark .border-rose-200\/85,
+  html.dark .border-rose-300 {
+    border-color: rgba(251, 113, 133, 0.32);
+  }
+  html.dark .text-rose-700,
+  html.dark .text-rose-800,
+  html.dark .text-rose-900,
+  html.dark .text-rose-950 {
+    color: #fda4af;
+  }
+
+  html.dark .bg-sky-50,
+  html.dark .bg-sky-50\/90,
+  html.dark .bg-blue-50,
+  html.dark .bg-blue-50\/90 {
+    background-color: rgba(14, 165, 233, 0.14);
+  }
+  html.dark .border-sky-200,
+  html.dark .border-sky-200\/85,
+  html.dark .border-blue-200 {
+    border-color: rgba(56, 189, 248, 0.30);
+  }
+  html.dark .text-sky-800,
+  html.dark .text-sky-900,
+  html.dark .text-sky-950,
+  html.dark .text-blue-800,
+  html.dark .text-blue-900 {
+    color: #7dd3fc;
+  }
+
+  html.dark .bg-indigo-50,
+  html.dark .bg-indigo-50\/90 {
+    background-color: rgba(99, 102, 241, 0.16);
+  }
+  html.dark .border-indigo-200,
+  html.dark .border-indigo-200\/85 {
+    border-color: rgba(129, 140, 248, 0.32);
+  }
+  html.dark .text-indigo-800,
+  html.dark .text-indigo-900,
+  html.dark .text-indigo-950 {
+    color: #a5b4fc;
+  }
+
+  html.dark .bg-purple-50,
+  html.dark .bg-purple-50\/90,
+  html.dark .bg-violet-50 {
+    background-color: rgba(168, 85, 247, 0.15);
+  }
+  html.dark .border-purple-200,
+  html.dark .border-purple-200\/85,
+  html.dark .border-violet-200 {
+    border-color: rgba(192, 132, 252, 0.32);
+  }
+  html.dark .text-purple-700,
+  html.dark .text-purple-800,
+  html.dark .text-purple-900,
+  html.dark .text-purple-950,
+  html.dark .text-violet-800 {
+    color: #d8b4fe;
+  }
+
+  html.dark .bg-cyan-50,
+  html.dark .bg-cyan-50\/90 {
+    background-color: rgba(6, 182, 212, 0.14);
+  }
+  html.dark .border-cyan-200,
+  html.dark .border-cyan-200\/85 {
+    border-color: rgba(34, 211, 238, 0.30);
+  }
+  html.dark .text-cyan-900,
+  html.dark .text-cyan-950 {
+    color: #67e8f9;
+  }
+
+  html.dark .bg-orange-50,
+  html.dark .bg-orange-50\/90 {
+    background-color: rgba(249, 115, 22, 0.15);
+  }
+  html.dark .border-orange-200,
+  html.dark .border-orange-200\/85 {
+    border-color: rgba(251, 146, 60, 0.32);
+  }
+  html.dark .text-orange-900,
+  html.dark .text-orange-950 {
+    color: #fdba74;
+  }
+
+  /* ---- Hover states (prevent blinding white flashes) ---- */
+  html.dark .hover\:bg-stone-50:hover,
+  html.dark .hover\:bg-stone-50\/80:hover,
+  html.dark .hover\:bg-stone-50\/70:hover,
+  html.dark .hover\:bg-stone-100:hover,
+  html.dark .hover\:bg-stone-200\/60:hover {
+    background-color: #1c2c34;
+  }
+  html.dark .hover\:bg-teal-50:hover,
+  html.dark .hover\:bg-teal-50\/80:hover,
+  html.dark .hover\:bg-teal-50\/70:hover,
+  html.dark .hover\:bg-teal-50\/40:hover {
+    background-color: rgba(20, 184, 166, 0.22);
+  }
+  html.dark .hover\:bg-emerald-50:hover,
+  html.dark .hover\:bg-emerald-100:hover {
+    background-color: rgba(16, 185, 129, 0.22);
+  }
+  html.dark .hover\:bg-amber-50:hover,
+  html.dark .hover\:bg-amber-50\/70:hover {
+    background-color: rgba(245, 158, 11, 0.22);
+  }
+  html.dark .hover\:bg-rose-50:hover {
+    background-color: rgba(244, 63, 94, 0.22);
+  }
+  html.dark .hover\:text-stone-700:hover,
+  html.dark .hover\:text-stone-800:hover,
+  html.dark .hover\:text-stone-900:hover {
+    color: #f2f6f7;
+  }
+
+  /* ---- Form controls ---- */
+  html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  html.dark select,
+  html.dark textarea {
+    background-color: #162228;
+    color: #edf3f5;
+    border-color: #2f434d;
+  }
+  html.dark input::placeholder,
+  html.dark textarea::placeholder {
+    color: #6c8590;
+  }
+  html.dark input:focus:not([type="checkbox"]):not([type="radio"]),
+  html.dark select:focus,
+  html.dark textarea:focus {
+    background-color: #192830;
+    border-color: #2dd4bf;
+  }
+  html.dark select option {
+    background-color: #121c21;
+    color: #edf3f5;
+  }
+  html.dark kbd {
+    background-color: #1d2d35;
+    border-color: #314650;
+    color: #9fb4bd;
+  }
+
+  /* Modal & drawer overlays slightly deeper in dark mode */
+  html.dark .bg-stone-900\/50,
+  html.dark .bg-stone-900\/55 {
+    background-color: rgba(3, 8, 11, 0.72);
+  }
+
+  /* Ring offset for exam palette & selected cards */
+  html.dark .ring-offset-2 {
+    --tw-ring-offset-color: #121c21;
+  }
+
+  /* Ensure soft card shadows don't look muddy */
+  html.dark .shadow-sm,
+  html.dark .shadow-md,
+  html.dark .shadow-lg,
+  html.dark .shadow-xl,
+  html.dark .shadow-2xl {
+    --tw-shadow-color: rgba(0, 0, 0, 0.45);
+  }
+
+  /* Prevent print preview sheets inside dark mode from getting overridden inputs */
+  html.dark .print-sheet input,
+  html.dark .print-sheet select,
+  html.dark .print-sheet textarea {
+    background-color: #ffffff;
+    color: #111827;
+    border-color: #d1d5db;
+  }
+}
+
 /* Crisp print styles for Report Cards, Fee Receipts & Admission Slips */
 @media print {
   @page {
@@ -45,7 +454,7 @@
     margin: 12mm;
   }
 
-  body {
+  html, body {
     background: #ffffff !important;
     color: #111827 !important;
     -webkit-print-color-adjust: exact !important;
@@ -68,6 +477,8 @@
     width: 100% !important;
     max-width: 100% !important;
     border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #111827 !important;
   }
 
   .break-after-page {

@@ -733,7 +733,7 @@ export function StudentsPage({
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="p-3.5 rounded-xl border border-stone-200 bg-white">
                 <p className="text-xs text-stone-500">Attendance</p>
                 <p className="text-xl font-bold text-emerald-700 mt-0.5">{profile.attendance.percentage}%</p>

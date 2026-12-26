@@ -18,24 +18,25 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 no-print">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 no-print">
       <div className="fixed inset-0 bg-stone-900/50 backdrop-blur-[2px]" onClick={onClose} />
       <div
-        className={`relative z-10 w-full ${maxWidth} max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-stone-200 overflow-hidden`}
+        className={`relative z-10 w-full ${maxWidth} max-h-[92dvh] flex flex-col rounded-2xl bg-white shadow-2xl border border-stone-200 overflow-hidden`}
       >
-        <div className="flex items-start justify-between px-6 py-4 border-b border-stone-200 bg-[#faf9f6]">
-          <div>
-            <h3 className="text-lg font-bold text-stone-900 font-display">{title}</h3>
+        <div className="flex items-start justify-between gap-2 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-stone-200 bg-[#faf9f6] shrink-0">
+          <div className="min-w-0">
+            <h3 className="text-base sm:text-lg font-bold text-stone-900 font-display leading-snug">{title}</h3>
             {subtitle && <p className="text-xs text-stone-500 mt-0.5">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 transition cursor-pointer"
+            aria-label="Close modal"
+            className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 transition cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        <div className="overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-4 sm:py-5">{children}</div>
       </div>
     </div>
   );
@@ -83,15 +84,15 @@ export function StatCard({
     rose: 'bg-rose-50 text-rose-700',
   };
   return (
-    <div className="bg-white rounded-2xl border border-stone-200/80 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{label}</p>
-          <p className="text-2xl font-bold text-stone-900 mt-1.5 font-display">{value}</p>
-          {sub && <p className="text-xs text-stone-500 mt-1">{sub}</p>}
+    <div className="bg-white rounded-2xl border border-stone-200/80 p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow">
+      <div className="flex items-start justify-between gap-2.5 sm:gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-stone-500 truncate">{label}</p>
+          <p className="text-xl sm:text-2xl font-bold text-stone-900 mt-1 sm:mt-1.5 font-display truncate">{value}</p>
+          {sub && <p className="text-[11px] sm:text-xs text-stone-500 mt-1 leading-snug">{sub}</p>}
         </div>
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconBg[accent]}`}>
-          <Icon className="w-5 h-5" />
+        <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 ${iconBg[accent]}`}>
+          <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
         </div>
       </div>
     </div>
@@ -171,17 +172,17 @@ export function Toast({
   if (!toast) return null;
   const ok = toast.type === 'success';
   return (
-    <div className="fixed bottom-5 right-5 z-[100] no-print animate-[fadeIn_0.2s_ease-out]">
+    <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-[100] no-print animate-[fadeIn_0.2s_ease-out] flex justify-end pointer-events-none">
       <div
-        className={`flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${
+        className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium max-w-full sm:max-w-sm ${
           ok
             ? 'bg-[#0f4c5c] text-white border-teal-900'
             : 'bg-rose-700 text-white border-rose-800'
         }`}
       >
         {ok ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-        <span>{toast.message}</span>
-        <button onClick={onClose} className="ml-2 opacity-75 hover:opacity-100 cursor-pointer">
+        <span className="flex-1 min-w-0 break-words">{toast.message}</span>
+        <button onClick={onClose} className="ml-2 opacity-75 hover:opacity-100 cursor-pointer shrink-0">
           <X className="w-4 h-4" />
         </button>
       </div>

@@ -611,6 +611,7 @@ export function FeesPage({
             return (
               <div key={tier} className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
                 <div className="px-5 py-3.5 bg-[#0f4c5c] text-white font-bold text-sm font-display">{title}</div>
+                <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <tbody className="divide-y divide-stone-100">
                     {items.map((it) => (
@@ -645,6 +646,7 @@ export function FeesPage({
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             );
           })}
@@ -849,7 +851,8 @@ export function FeesPage({
                   <div><span className="text-stone-500">Guardian:</span> <strong>{receipt.student.guardian_name}</strong></div>
                 </div>
 
-                <table className="w-full my-4 text-sm border border-stone-300">
+                <div className="overflow-x-auto my-4">
+                <table className="w-full text-sm border border-stone-300 min-w-[340px]">
                   <thead className="bg-stone-100">
                     <tr>
                       <th className="py-2 px-3 text-left">Description</th>
@@ -875,6 +878,7 @@ export function FeesPage({
                     </tr>
                   </tfoot>
                 </table>
+                </div>
 
                 <p className="text-xs text-stone-700 bg-[#faf9f6] border border-stone-200 rounded-lg px-3 py-2 mb-5">
                   <strong>Amount in words:</strong> <span className="italic font-serif-doc">{amountToWords(receipt.payment.amount_paid)}</span>

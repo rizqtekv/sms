@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import { classRoman, getInitials } from '../utils';
+import { ThemeToggle } from '../theme';
 
 export function StudentTestPortal({
   initialCode = '',
@@ -331,13 +332,27 @@ export function StudentTestPortal({
           {!attempt && (
             <button
               onClick={onExit}
-              className="text-xs font-semibold text-teal-100 hover:text-white px-3 py-1.5 rounded-lg hover:bg-white/10 cursor-pointer"
+              className="text-[11px] sm:text-xs font-semibold text-teal-100 hover:text-white px-2.5 sm:px-3 py-1.5 rounded-lg hover:bg-white/10 cursor-pointer whitespace-nowrap"
             >
               {backLabel}
             </button>
           )}
+          <ThemeToggle variant="onDark" />
         </div>
       </header>
+
+      {/* Mobile live progress bar during exam */}
+      {attempt && !result && (
+        <div className="md:hidden bg-[#0c3945] border-t border-white/10 px-4 py-2 no-print">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-teal-100 mb-1">
+            <span>Progress: {answeredCount}/{questions.length} answered ({pctDone}%)</span>
+            <span className="text-emerald-300">{saveState === 'saving' ? 'Saving...' : 'Saved'}</span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
+            <div className="h-full bg-amber-400 transition-all duration-300" style={{ width: `${pctDone}%` }} />
+          </div>
+        </div>
+      )}
 
       {/* Main Workspace */}
       <main className={`flex-1 w-full ${attempt && !result ? 'p-4 sm:p-5 max-w-[1440px] mx-auto' : 'flex items-center justify-center p-4 sm:p-6'}`}>
@@ -479,8 +494,8 @@ export function StudentTestPortal({
                     </div>
                   )}
 
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="col-span-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="sm:col-span-2">
                       <label className="block text-xs font-semibold text-stone-600 mb-1">Full Name *</label>
                       <input
                         required
@@ -528,7 +543,7 @@ export function StudentTestPortal({
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               {/* LEFT: Spacious Question Canvas (8/12 cols) */}
-              <div className="lg:col-span-8 xl:col-span-9 bg-white rounded-2xl border border-stone-200 shadow-sm flex flex-col min-h-[540px]">
+              <div className="lg:col-span-8 xl:col-span-9 bg-white rounded-2xl border border-stone-200 shadow-sm flex flex-col lg:min-h-[540px]">
                 {/* Question Header Bar */}
                 <div className="px-6 py-4 bg-[#faf9f6] border-b border-stone-200 rounded-t-2xl flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
@@ -686,7 +701,7 @@ export function StudentTestPortal({
                     <span className="text-[11px] font-semibold text-stone-400">{questions.length} total</span>
                   </div>
 
-                  <div className="grid grid-cols-5 gap-2">
+                  <div className="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-5 gap-2">
                     {questions.map((q, i) => {
                       const isCurrent = i === currentIdx;
                       const isAnswered = Boolean(answers[String(q.id)]);

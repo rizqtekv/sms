@@ -37,6 +37,7 @@ import { api } from '../api';
 import { SchoolSettings, Student } from '../types';
 import { classRoman, DAYS, formatCurrency, formatDate, getInitials, PERIODS } from '../utils';
 import { Badge, LoadingState, Modal, StatCard } from '../components/ui';
+import { ThemeToggle } from '../theme';
 
 export type StudentSection = 'dashboard' | 'tests' | 'notices' | 'results' | 'attendance' | 'fees' | 'timetable' | 'profile';
 
@@ -292,19 +293,22 @@ export function StudentPortalApp({
   if (!student || section === 'login') {
     return (
       <div className="min-h-screen flex flex-col lg:flex-row bg-[#faf9f6]">
-        <div className="relative lg:w-[46%] bg-gradient-to-br from-[#0c3945] via-[#0f4c5c] to-[#135d66] text-white p-8 lg:p-14 flex flex-col justify-between overflow-hidden">
+        <div className="relative lg:w-[46%] bg-gradient-to-br from-[#0c3945] via-[#0f4c5c] to-[#135d66] text-white p-6 sm:p-8 lg:p-14 flex flex-col justify-between overflow-hidden">
           <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-amber-400/10 blur-3xl pointer-events-none" />
-          <div className="relative z-10 flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-amber-400/20 border border-amber-300/35 flex items-center justify-center">
-              <GraduationCap className="w-6 h-6 text-amber-300" />
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-amber-400/20 border border-amber-300/35 flex items-center justify-center shrink-0">
+                <GraduationCap className="w-6 h-6 text-amber-300" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] uppercase tracking-[0.2em] text-amber-200 font-bold">Student Portal</p>
+                <p className="text-sm font-semibold truncate">{school?.school_name || 'SRMS College'}</p>
+              </div>
             </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.2em] text-amber-200 font-bold">Student Portal</p>
-              <p className="text-sm font-semibold">{school?.school_name || 'SRMS College'}</p>
-            </div>
+            <ThemeToggle variant="onDark" className="lg:hidden" />
           </div>
 
-          <div className="relative z-10 my-10 lg:my-0">
+          <div className="relative z-10 my-7 sm:my-10 lg:my-0">
             <h1 className="font-serif-doc text-3xl lg:text-4xl font-bold leading-tight">
               Your Learning Hub for Classes I – XII
             </h1>
@@ -321,7 +325,10 @@ export function StudentPortalApp({
           </div>
         </div>
 
-        <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
+        <div className="relative flex-1 flex items-center justify-center p-5 sm:p-10">
+          <div className="hidden lg:block absolute top-6 right-6">
+            <ThemeToggle variant="pill" showLabel />
+          </div>
           <div className="w-full max-w-md space-y-6">
             <div>
               <h2 className="text-2xl font-bold text-stone-900 font-display">Student Sign In</h2>
@@ -599,7 +606,7 @@ export function StudentPortalApp({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <span
               className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
                 sseLive
@@ -617,6 +624,8 @@ export function StudentPortalApp({
               <span>{todayLabel}</span>
             </div>
 
+            <ThemeToggle />
+
             {/* Live Student Notification Bell */}
             <div ref={notifRef} className="relative">
               <button
@@ -633,7 +642,7 @@ export function StudentPortalApp({
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden z-50">
+                <div className="fixed inset-x-3 top-[68px] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96 rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden z-50">
                   <div className="px-4 py-3 bg-[#faf9f6] border-b border-stone-200 flex items-center justify-between">
                     <div>
                       <p className="text-xs font-bold text-stone-900">Updates & Alerts</p>
@@ -1124,18 +1133,19 @@ export function StudentPortalApp({
                         <span className="block text-[10px]">Grade {r.grade}</span>
                       </div>
                     </div>
+                    <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead className="bg-[#faf9f6] border-b border-stone-200 text-[11px] uppercase text-stone-500">
                         <tr>
-                          <th className="py-2.5 px-5 text-left">Subject</th>
+                          <th className="py-2.5 px-4 sm:px-5 text-left">Subject</th>
                           <th className="py-2.5 px-3 text-center">Max</th>
-                          <th className="py-2.5 px-5 text-right">Obtained</th>
+                          <th className="py-2.5 px-4 sm:px-5 text-right">Obtained</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-stone-100">
                         {r.marks.map((m: any) => (
                           <tr key={m.id}>
-                            <td className="py-2.5 px-5 font-medium">{m.subject_name}</td>
+                            <td className="py-2.5 px-4 sm:px-5 font-medium">{m.subject_name}</td>
                             <td className="py-2.5 px-3 text-center text-stone-500">{m.max_marks}</td>
                             <td className="py-2.5 px-5 text-right font-bold text-[#0f4c5c]">
                               {m.is_absent ? <span className="text-rose-700">AB</span> : m.marks_obtained}
@@ -1144,6 +1154,7 @@ export function StudentPortalApp({
                         ))}
                       </tbody>
                     </table>
+                    </div>
                     {r.remark && (
                       <div className="px-5 py-3 bg-amber-50/60 border-t border-amber-200/60 text-xs text-stone-700">
                         <strong>Teacher’s Remark:</strong> <span className="italic">{r.remark}</span>

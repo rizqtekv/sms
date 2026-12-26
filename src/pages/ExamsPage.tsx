@@ -299,12 +299,13 @@ export function ExamsPage({
                           Progress Report — {rc.exam.name} ({rc.school.academic_year})
                         </div>
                       </div>
-                      <div className="grid grid-cols-3 gap-2 py-3 text-xs border-b border-stone-200">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-2 py-3 text-xs border-b border-stone-200">
                         <div><span className="text-stone-500">Name:</span> <strong>{rc.student.full_name}</strong></div>
                         <div><span className="text-stone-500">Adm No:</span> <strong className="font-mono">{rc.student.admission_no}</strong></div>
                         <div><span className="text-stone-500">Class:</span> <strong>{classRoman(rc.student.class_num)}-{rc.student.section} (#{rc.student.roll_no})</strong></div>
                       </div>
-                      <table className="w-full my-3 border border-stone-300 text-xs">
+                      <div className="overflow-x-auto my-3">
+                      <table className="w-full border border-stone-300 text-xs min-w-[360px]">
                         <thead className="bg-[#0f4c5c] text-white">
                           <tr>
                             <th className="py-1.5 px-2 text-left">Subject</th>
@@ -332,6 +333,7 @@ export function ExamsPage({
                           </tr>
                         </tfoot>
                       </table>
+                      </div>
                       <div className="flex justify-between text-[11px] pt-8">
                         <span className="border-t border-stone-400 pt-1 px-4">{rc.classTeacher} (Class Teacher)</span>
                         <span className="border-t border-stone-400 pt-1 px-4">Parent</span>

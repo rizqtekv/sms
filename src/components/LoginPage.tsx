@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { GraduationCap, Heart, Lock, User as UserIcon, ArrowRight, Sparkles, Radio } from 'lucide-react';
 import { api } from '../api';
 import { User } from '../types';
+import { ThemeToggle } from '../theme';
 
 export function LoginPage({
   onLogin,
@@ -53,27 +54,30 @@ export function LoginPage({
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#faf9f6]">
       {/* Left academic hero */}
-      <div className="relative lg:w-[52%] bg-gradient-to-br from-[#0c3f4d] via-[#0f4c5c] to-[#135d66] text-white p-8 lg:p-14 flex flex-col justify-between overflow-hidden">
+      <div className="relative lg:w-[52%] bg-gradient-to-br from-[#0c3f4d] via-[#0f4c5c] to-[#135d66] text-white p-6 sm:p-8 lg:p-14 flex flex-col justify-between overflow-hidden">
         <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-amber-400/10 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-32 -left-24 w-96 h-96 rounded-full bg-teal-300/10 blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex items-center gap-3.5">
-          {school.school_logo_data ? (
-            <img src={school.school_logo_data} alt={school.school_name} className="w-12 h-12 rounded-2xl object-contain bg-white p-1" />
-          ) : (
-            <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-300/30 flex items-center justify-center">
-              <GraduationCap className="w-7 h-7 text-amber-300" />
+        <div className="relative z-10 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            {school.school_logo_data ? (
+              <img src={school.school_logo_data} alt={school.school_name} className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl object-contain bg-white p-1 shrink-0" />
+            ) : (
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-400/20 border border-amber-300/30 flex items-center justify-center shrink-0">
+                <GraduationCap className="w-6 h-6 sm:w-7 sm:h-7 text-amber-300" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-xs uppercase tracking-[0.2em] text-teal-200 font-semibold truncate">
+                Academic Session {school.academic_year}
+              </p>
+              <p className="text-xs sm:text-sm font-medium text-white/90 truncate">School Record Management System</p>
             </div>
-          )}
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-teal-200 font-semibold">
-              Academic Session {school.academic_year}
-            </p>
-            <p className="text-sm font-medium text-white/90">School Record Management System</p>
           </div>
+          <ThemeToggle variant="onDark" className="lg:hidden" />
         </div>
 
-        <div className="relative z-10 my-12 lg:my-0">
+        <div className="relative z-10 my-7 sm:my-10 lg:my-0">
           <h1 className="font-serif-doc text-3xl lg:text-5xl font-bold leading-tight text-white">
             {school.school_name}
           </h1>
@@ -96,24 +100,27 @@ export function LoginPage({
           )}
         </div>
 
-        <div className="relative z-10 grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
+        <div className="relative z-10 grid grid-cols-3 gap-2.5 sm:gap-4 border-t border-white/15 pt-5 sm:pt-6">
           <div>
-            <p className="text-2xl font-bold font-display text-amber-300">I – XII</p>
-            <p className="text-xs text-teal-200 mt-0.5">All Classes & Streams</p>
+            <p className="text-lg sm:text-2xl font-bold font-display text-amber-300">I – XII</p>
+            <p className="text-[11px] sm:text-xs text-teal-200 mt-0.5">All Classes & Streams</p>
           </div>
           <div>
-            <p className="text-2xl font-bold font-display text-amber-300">PDF Ready</p>
-            <p className="text-xs text-teal-200 mt-0.5">Report Cards & Receipts</p>
+            <p className="text-lg sm:text-2xl font-bold font-display text-amber-300">PDF Ready</p>
+            <p className="text-[11px] sm:text-xs text-teal-200 mt-0.5">Report Cards & Receipts</p>
           </div>
           <div>
-            <p className="text-2xl font-bold font-display text-amber-300">Offline OK</p>
-            <p className="text-xs text-teal-200 mt-0.5">Local SQLite Backup</p>
+            <p className="text-lg sm:text-2xl font-bold font-display text-amber-300">Offline OK</p>
+            <p className="text-[11px] sm:text-xs text-teal-200 mt-0.5">Local SQLite Backup</p>
           </div>
         </div>
       </div>
 
       {/* Right login card */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-10 lg:p-14">
+      <div className="relative flex-1 flex items-center justify-center p-5 sm:p-10 lg:p-14">
+        <div className="hidden lg:block absolute top-6 right-6">
+          <ThemeToggle variant="pill" showLabel />
+        </div>
         <div className="w-full max-w-md">
           <div className="mb-8">
             <h2 className="text-2xl font-bold text-stone-900 font-display">Welcome back</h2>
