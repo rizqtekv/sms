@@ -259,6 +259,7 @@ export function SmartResultsView({
         title="Printable Report Card"
         subtitle={printExam ? `${printExam.exam.name} • ${student.full_name}` : ''}
         maxWidth="max-w-2xl"
+        printable
       >
         {printExam && (
           <div className="space-y-4">
@@ -788,6 +789,7 @@ export function SmartFeesView({
         title="Official Fee Receipt"
         subtitle={receipt ? `${receipt.receipt_no} • ${formatDate(receipt.payment_date)}` : ''}
         maxWidth="max-w-xl"
+        printable
       >
         {receipt && (
           <div className="space-y-4">

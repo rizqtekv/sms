@@ -841,7 +841,52 @@ app.post('/api/subjects', requireAuth, requireRoles('admin'), safe((req, res) =>
   const info = db.prepare(`INSERT INTO subjects (name, code, class_group, max_marks, pass_marks, is_optional) VALUES (?, ?, ?, ?, ?, ?)`).run(
     String(name).trim(), String(code).trim().toUpperCase(), String(class_group), Number(max_marks), Number(pass_marks), is_optional ? 1 : 0
   );
-  res.status(201).json(db.prepare('SELECT * FROM subjects WHERE id = ?').get(Number(info.lastInsertRowid)));
+  const created = db.prepare('SELECT * FROM subjects WHERE id = ?').get(Number(info.lastInsertRowid));
+  logActivity({
+    category: 'system',
+    severity: 'info',
+    title: `Subject added: ${created.name}`,
+    message: `${created.code} • ${created.class_group} (Max ${created.max_marks})`,
+    actor: req.user.full_name,
+  });
+  res.status(201).json(created);
+}));
+
+app.put('/api/subjects/:id', requireAuth, requireRoles('admin'), safe((req, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT * FROM subjects WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Subject not found.' });
+  const b = req.body || {};
+  db.prepare(`
+    UPDATE subjects SET
+      name = ?, code = ?, class_group = ?, max_marks = ?, pass_marks = ?, is_optional = ?
+    WHERE id = ?
+  `).run(
+    b.name !== undefined ? String(b.name).trim() : existing.name,
+    b.code !== undefined ? String(b.code).trim().toUpperCase() : existing.code,
+    b.class_group !== undefined ? String(b.class_group) : existing.class_group,
+    b.max_marks !== undefined ? Number(b.max_marks) : existing.max_marks,
+    b.pass_marks !== undefined ? Number(b.pass_marks) : existing.pass_marks,
+    b.is_optional !== undefined ? (b.is_optional ? 1 : 0) : existing.is_optional,
+    id
+  );
+  const updated = db.prepare('SELECT * FROM subjects WHERE id = ?').get(id);
+  res.json(updated);
+}));
+
+app.delete('/api/subjects/:id', requireAuth, requireRoles('admin'), safe((req, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT name, code, class_group FROM subjects WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Subject not found.' });
+  db.prepare('DELETE FROM subjects WHERE id = ?').run(id);
+  logActivity({
+    category: 'system',
+    severity: 'warning',
+    title: `Subject removed: ${existing.name}`,
+    message: `${existing.code} • ${existing.class_group}`,
+    actor: req.user.full_name,
+  });
+  res.json({ ok: true });
 }));
 
 app.get('/api/exams', requireAuth, safe((req, res) => {
@@ -1750,6 +1795,93 @@ app.get('/api/backup/download', requireAuth, requireRoles('admin'), safe((req, r
     try { fs.unlinkSync(tempPath); } catch {}
   });
 }));
+
+// Live transactional SQLite restore (validates SQLite magic bytes + required tables before swapping)
+app.post(
+  '/api/backup/restore',
+  requireAuth,
+  requireRoles('admin'),
+  express.raw({ type: ['application/octet-stream', 'application/x-sqlite3'], limit: '50mb' }),
+  safe((req, res) => {
+    const buf = req.body;
+    if (!Buffer.isBuffer(buf) || buf.length < 1024) {
+      return res.status(400).json({ error: 'Please upload a valid SQLite (.db) backup file.' });
+    }
+    const header = buf.subarray(0, 16).toString('utf8');
+    if (header !== 'SQLite format 3\0') {
+      return res.status(400).json({ error: 'Invalid file format — expected a SQLite 3 database backup (.db).' });
+    }
+
+    const tempPath = path.join(path.dirname(DB_PATH), `restore-${Date.now()}.db`);
+    const safetyPath = path.join(path.dirname(DB_PATH), `pre-restore-safety-${Date.now()}.db`);
+    fs.writeFileSync(tempPath, buf);
+
+    const restorableTables = [
+      'settings', 'staff', 'users', 'students', 'subjects', 'exams', 'marks',
+      'exam_remarks', 'attendance', 'fee_structures', 'fee_invoices', 'fee_payments',
+      'timetable', 'online_tests', 'online_questions', 'online_attempts',
+      'activity_logs', 'student_notifications', 'notices', 'issued_certificates',
+      'fee_adjustments', 'cashbook_entries', 'password_reset_requests',
+    ];
+
+    try {
+      // Save safety snapshot before modifying live DB
+      db.exec(`VACUUM INTO '${safetyPath.replace(/'/g, "''")}';`);
+
+      db.exec(`ATTACH DATABASE '${tempPath.replace(/'/g, "''")}' AS backup_db;`);
+      try {
+        const backupTables = new Set(
+          db.prepare(`SELECT name FROM backup_db.sqlite_master WHERE type = 'table'`).all().map((r) => r.name)
+        );
+        if (!backupTables.has('settings') || !backupTables.has('users') || !backupTables.has('students')) {
+          return res.status(400).json({ error: 'Backup file is missing core SRMS tables (settings, users, students).' });
+        }
+
+        let restoredTables = 0;
+        db.exec('PRAGMA foreign_keys = OFF;');
+        db.exec('BEGIN;');
+        try {
+          for (const tbl of restorableTables) {
+            if (!backupTables.has(tbl)) continue;
+            const liveCols = db.prepare(`PRAGMA table_info("${tbl}")`).all().map((c) => c.name);
+            const bkpCols = new Set(db.prepare(`PRAGMA backup_db.table_info("${tbl}")`).all().map((c) => c.name));
+            const shared = liveCols.filter((c) => bkpCols.has(c));
+            if (!shared.length) continue;
+            const colList = shared.map((c) => `"${c}"`).join(', ');
+            db.exec(`DELETE FROM main."${tbl}";`);
+            db.exec(`INSERT INTO main."${tbl}" (${colList}) SELECT ${colList} FROM backup_db."${tbl}";`);
+            restoredTables++;
+          }
+          db.exec('COMMIT;');
+        } catch (inner) {
+          db.exec('ROLLBACK;');
+          throw inner;
+        } finally {
+          db.exec('PRAGMA foreign_keys = ON;');
+        }
+
+        const counts = {
+          students: db.prepare('SELECT COUNT(*) as c FROM students').get().c,
+          staff: db.prepare('SELECT COUNT(*) as c FROM staff').get().c,
+          users: db.prepare('SELECT COUNT(*) as c FROM users').get().c,
+        };
+        logActivity({
+          category: 'system',
+          severity: 'warning',
+          title: 'Database restored from backup',
+          message: `Restored ${restoredTables} tables (${counts.students} students, ${counts.staff} staff).`,
+          actor: req.user.full_name,
+        });
+        res.json({ ok: true, restoredTables, counts });
+      } finally {
+        try { db.exec('DETACH DATABASE backup_db;'); } catch {}
+      }
+    } finally {
+      try { fs.unlinkSync(tempPath); } catch {}
+      try { fs.unlinkSync(safetyPath); } catch {}
+    }
+  })
+);
 
 app.post('/api/demo/reset', requireAuth, requireRoles('admin'), safe((req, res) => {
   const result = seedDatabase({ force: true });

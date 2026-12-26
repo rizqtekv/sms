@@ -25,6 +25,7 @@ interface NavGroup {
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     badge?: string;
+    roles?: ('admin' | 'teacher' | 'accountant')[];
   }[];
 }
 
@@ -32,6 +33,7 @@ export function Sidebar({
   active,
   onSelect,
   school,
+  user,
   studentCount,
   collapsed,
   onToggleCollapse,
@@ -50,7 +52,7 @@ export function Sidebar({
   onCloseMobile: () => void;
 }) {
 
-  const groups: NavGroup[] = [
+  const allGroups: NavGroup[] = [
     {
       label: 'Overview',
       items: [{ id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard }],
@@ -64,24 +66,31 @@ export function Sidebar({
           icon: Users,
           badge: studentCount ? String(studentCount) : undefined,
         },
-        { id: 'attendance', label: 'Attendance', icon: CalendarCheck },
-        { id: 'exams', label: 'Exams & Reports', icon: Award },
-        { id: 'tests', label: 'Online Tests', icon: Radio },
-        { id: 'notices', label: 'Notices & Homework', icon: Megaphone },
-        { id: 'timetable', label: 'Timetable', icon: Clock },
+        { id: 'attendance', label: 'Attendance', icon: CalendarCheck, roles: ['admin', 'teacher'] },
+        { id: 'exams', label: 'Exams & Reports', icon: Award, roles: ['admin', 'teacher'] },
+        { id: 'tests', label: 'Online Tests', icon: Radio, roles: ['admin', 'teacher'] },
+        { id: 'notices', label: 'Notices & Homework', icon: Megaphone, roles: ['admin', 'teacher'] },
+        { id: 'timetable', label: 'Timetable', icon: Clock, roles: ['admin', 'teacher'] },
       ],
     },
     {
       label: 'Office & Admin',
       items: [
-        { id: 'fees', label: 'Fees & Receipts', icon: Wallet },
-        { id: 'documents', label: 'Certificates & IDs', icon: FileBadge },
-        { id: 'staff', label: 'Teachers & Staff', icon: GraduationCap },
-        { id: 'logs', label: 'Activity Logs', icon: ScrollText },
-        { id: 'settings', label: 'School Settings', icon: Settings },
+        { id: 'fees', label: 'Fees & Receipts', icon: Wallet, roles: ['admin', 'accountant'] },
+        { id: 'documents', label: 'Certificates & IDs', icon: FileBadge, roles: ['admin', 'teacher', 'accountant'] },
+        { id: 'staff', label: 'Teachers & Staff', icon: GraduationCap, roles: ['admin', 'teacher', 'accountant'] },
+        { id: 'logs', label: 'Activity Logs', icon: ScrollText, roles: ['admin', 'teacher', 'accountant'] },
+        { id: 'settings', label: 'School Settings', icon: Settings, roles: ['admin'] },
       ],
     },
   ];
+
+  const groups = allGroups
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((it) => !it.roles || it.roles.includes(user.role)),
+    }))
+    .filter((g) => g.items.length > 0);
 
   const renderRail = (isCollapsed: boolean) => (
     <div

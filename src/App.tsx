@@ -229,6 +229,22 @@ export function App() {
 
   const page = route.page;
 
+  const ROLE_ACCESS: Record<PageId, ('admin' | 'teacher' | 'accountant')[]> = {
+    dashboard: ['admin', 'teacher', 'accountant'],
+    students: ['admin', 'teacher', 'accountant'],
+    attendance: ['admin', 'teacher'],
+    exams: ['admin', 'teacher'],
+    tests: ['admin', 'teacher'],
+    notices: ['admin', 'teacher'],
+    timetable: ['admin', 'teacher'],
+    fees: ['admin', 'accountant'],
+    documents: ['admin', 'teacher', 'accountant'],
+    staff: ['admin', 'teacher', 'accountant'],
+    logs: ['admin', 'teacher', 'accountant'],
+    settings: ['admin'],
+  };
+  const allowedHere = ROLE_ACCESS[page].includes(user.role);
+
   return (
     <div className="min-h-screen flex bg-[#faf9f6]">
       <Sidebar
@@ -257,21 +273,39 @@ export function App() {
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1440px] w-full mx-auto">
-          {page === 'dashboard' && <DashboardPage school={school} onNavigate={handleStaffSelect} />}
-          {page === 'students' && (
-            <StudentsPage school={school} user={user} notify={notify} onCountChanged={loadStudentCount} />
-          )}
-          {page === 'attendance' && <AttendancePage school={school} user={user} notify={notify} />}
-          {page === 'exams' && <ExamsPage school={school} user={user} notify={notify} />}
-          {page === 'tests' && <OnlineTestsPage school={school} user={user} notify={notify} />}
-          {page === 'notices' && <NoticesPage school={school} user={user} notify={notify} />}
-          {page === 'documents' && <DocumentsPage school={school} notify={notify} />}
-          {page === 'fees' && <FeesPage school={school} user={user} notify={notify} />}
-          {page === 'staff' && <StaffPage school={school} user={user} notify={notify} />}
-          {page === 'timetable' && <TimetablePage school={school} user={user} notify={notify} />}
-          {page === 'logs' && <LogsPage user={user} notify={notify} onUnreadChange={setUnreadCount} />}
-          {page === 'settings' && (
-            <SettingsPage school={school} user={user} onSchoolUpdated={setSchool} notify={notify} />
+          {!allowedHere ? (
+            <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center max-w-lg mx-auto mt-10 space-y-3">
+              <p className="text-lg font-bold font-display text-stone-900">Access Restricted</p>
+              <p className="text-sm text-stone-500">
+                Your <strong className="capitalize">{user.role}</strong> account does not have permission to open this module. Contact the Principal / Admin if you need access.
+              </p>
+              <button
+                type="button"
+                onClick={() => handleStaffSelect('dashboard')}
+                className="px-4 py-2 rounded-xl bg-[#0f4c5c] hover:bg-[#0c3f4d] text-white text-xs font-bold cursor-pointer"
+              >
+                Back to Dashboard
+              </button>
+            </div>
+          ) : (
+            <>
+              {page === 'dashboard' && <DashboardPage school={school} onNavigate={handleStaffSelect} />}
+              {page === 'students' && (
+                <StudentsPage school={school} user={user} notify={notify} onCountChanged={loadStudentCount} />
+              )}
+              {page === 'attendance' && <AttendancePage school={school} user={user} notify={notify} />}
+              {page === 'exams' && <ExamsPage school={school} user={user} notify={notify} />}
+              {page === 'tests' && <OnlineTestsPage school={school} user={user} notify={notify} />}
+              {page === 'notices' && <NoticesPage school={school} user={user} notify={notify} />}
+              {page === 'documents' && <DocumentsPage school={school} notify={notify} />}
+              {page === 'fees' && <FeesPage school={school} user={user} notify={notify} />}
+              {page === 'staff' && <StaffPage school={school} user={user} notify={notify} />}
+              {page === 'timetable' && <TimetablePage school={school} user={user} notify={notify} />}
+              {page === 'logs' && <LogsPage user={user} notify={notify} onUnreadChange={setUnreadCount} />}
+              {page === 'settings' && (
+                <SettingsPage school={school} user={user} onSchoolUpdated={setSchool} notify={notify} />
+              )}
+            </>
           )}
         </main>
       </div>

@@ -13,7 +13,7 @@ import {
 import { api } from '../api';
 import { Exam, SchoolSettings, Student, Subject, User } from '../types';
 import { classRoman, formatDate } from '../utils';
-import { Badge, LoadingState, Modal } from '../components/ui';
+import { Badge, ConfirmDialog, LoadingState, Modal } from '../components/ui';
 
 export function ExamsPage({
   school,
@@ -26,6 +26,7 @@ export function ExamsPage({
 }) {
   const [tab, setTab] = useState<'reports' | 'marks' | 'exams'>('reports');
   const [exams, setExams] = useState<Exam[]>([]);
+  const [deleteTarget, setDeleteTarget] = useState<Exam | null>(null);
   const [selectedExamId, setSelectedExamId] = useState<number>(0);
   const [classNum, setClassNum] = useState(10);
   const [section, setSection] = useState('A');
@@ -708,16 +709,7 @@ export function ExamsPage({
                   </button>
                   {user.role === 'admin' && (
                     <button
-                      onClick={async () => {
-                        if (!window.confirm(`Delete exam "${ex.name}" and its marks?`)) return;
-                        try {
-                          await api(`/api/exams/${ex.id}`, { method: 'DELETE' });
-                          notify('success', `Deleted ${ex.name}`);
-                          loadExams();
-                        } catch (err: any) {
-                          notify('error', err.message);
-                        }
-                      }}
+                      onClick={() => setDeleteTarget(ex)}
                       title="Delete exam"
                       className="p-2 rounded-xl border border-stone-200 text-stone-400 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
                     >
@@ -767,6 +759,27 @@ export function ExamsPage({
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={deleteTarget ? `Delete Exam "${deleteTarget.name}"?` : ''}
+        message="Permanently deletes this exam along with all entered marks and report card remarks."
+        confirmLabel="Delete Exam"
+        danger
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          const ex = deleteTarget;
+          setDeleteTarget(null);
+          try {
+            await api(`/api/exams/${ex.id}`, { method: 'DELETE' });
+            notify('success', `Deleted ${ex.name}`);
+            loadExams();
+          } catch (err: any) {
+            notify('error', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -35,7 +35,7 @@ import {
 import { api } from '../api';
 import { SchoolSettings, User } from '../types';
 import { classRoman, exportToCsv } from '../utils';
-import { Badge, LoadingState, Modal, StatCard } from '../components/ui';
+import { Badge, ConfirmDialog, LoadingState, Modal, StatCard } from '../components/ui';
 import { ImportQuestionsModal } from '../components/ImportQuestionsModal';
 
 function parseBulkQuestions(raw: string) {
@@ -70,6 +70,7 @@ export function OnlineTestsPage({
 }) {
   const [tests, setTests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [confirmState, setConfirmState] = useState<{ title: string; message: string; confirmLabel?: string; onConfirm: () => void } | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<any>(null);
   const [tab, setTab] = useState<'monitor' | 'questions' | 'logs'>('monitor');
@@ -275,27 +276,41 @@ export function OnlineTestsPage({
     }
   };
 
-  const resetAttempt = async (testId: number, attemptId: number, stuName: string) => {
-    if (!window.confirm(`Reset ${stuName}'s submitted attempt so they can retake this test?`)) return;
-    try {
-      await api(`/api/live-tests/${testId}/attempts/${attemptId}`, { method: 'DELETE' });
-      notify('success', `Attempt reset — ${stuName} may now retake the test.`);
-      loadDetail(testId);
-    } catch (err: any) {
-      notify('error', err.message);
-    }
+  const resetAttempt = (testId: number, attemptId: number, stuName: string) => {
+    setConfirmState({
+      title: `Allow ${stuName} to Retake?`,
+      message: `Resets ${stuName}'s submitted attempt so they can retake this online test fresh.`,
+      confirmLabel: 'Reset Attempt',
+      onConfirm: async () => {
+        setConfirmState(null);
+        try {
+          await api(`/api/live-tests/${testId}/attempts/${attemptId}`, { method: 'DELETE' });
+          notify('success', `Attempt reset — ${stuName} may now retake the test.`);
+          loadDetail(testId);
+        } catch (err: any) {
+          notify('error', err.message);
+        }
+      },
+    });
   };
 
-  const deleteTest = async (id: number, title: string) => {
-    if (!window.confirm(`Delete "${title}" and all its questions & attempts?`)) return;
-    try {
-      await api(`/api/live-tests/${id}`, { method: 'DELETE' });
-      notify('success', 'Test deleted');
-      if (selectedId === id) setSelectedId(null);
-      loadList();
-    } catch (err: any) {
-      notify('error', err.message);
-    }
+  const deleteTest = (id: number, title: string) => {
+    setConfirmState({
+      title: `Delete "${title}"?`,
+      message: 'Permanently deletes this test along with all its questions and student attempts.',
+      confirmLabel: 'Delete Test',
+      onConfirm: async () => {
+        setConfirmState(null);
+        try {
+          await api(`/api/live-tests/${id}`, { method: 'DELETE' });
+          notify('success', 'Test deleted');
+          if (selectedId === id) setSelectedId(null);
+          loadList();
+        } catch (err: any) {
+          notify('error', err.message);
+        }
+      },
+    });
   };
 
   const addQuestion = async (e: React.FormEvent) => {
@@ -1194,6 +1209,16 @@ export function OnlineTestsPage({
           loadDetail(test.id);
           loadList();
         }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title || ''}
+        message={confirmState?.message || ''}
+        confirmLabel={confirmState?.confirmLabel}
+        danger
+        onCancel={() => setConfirmState(null)}
+        onConfirm={() => confirmState?.onConfirm()}
       />
     </div>
   );

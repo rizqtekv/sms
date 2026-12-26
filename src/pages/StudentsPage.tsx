@@ -21,7 +21,7 @@ import {
 import { api } from '../api';
 import { SchoolSettings, Student, User } from '../types';
 import { classRoman, exportToCsv, formatCurrency, formatDate, getInitials, openWhatsApp } from '../utils';
-import { Badge, LoadingState, Modal } from '../components/ui';
+import { Badge, ConfirmDialog, LoadingState, Modal } from '../components/ui';
 import { ImportStudentsModal } from '../components/ImportStudentsModal';
 
 const EMPTY_STUDENT = {
@@ -57,6 +57,7 @@ export function StudentsPage({
 }) {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
+  const [confirmState, setConfirmState] = useState<{ title: string; message: string; confirmLabel?: string; onConfirm: () => void } | null>(null);
   const [search, setSearch] = useState('');
   const [classNum, setClassNum] = useState('all');
   const [section, setSection] = useState('all');
@@ -144,16 +145,23 @@ export function StudentsPage({
     }
   };
 
-  const handleDelete = async (s: Student) => {
-    if (!window.confirm(`Remove ${s.full_name} (${s.admission_no}) and all linked records?`)) return;
-    try {
-      await api(`/api/students/${s.id}`, { method: 'DELETE' });
-      notify('success', `Deleted ${s.full_name}`);
-      load();
-      onCountChanged?.();
-    } catch (err: any) {
-      notify('error', err.message);
-    }
+  const handleDelete = (s: Student) => {
+    setConfirmState({
+      title: `Delete ${s.full_name}?`,
+      message: `Removes ${s.full_name} (${s.admission_no}) and all linked attendance, marks, and fee records.`,
+      confirmLabel: 'Delete Student',
+      onConfirm: async () => {
+        setConfirmState(null);
+        try {
+          await api(`/api/students/${s.id}`, { method: 'DELETE' });
+          notify('success', `Deleted ${s.full_name}`);
+          load();
+          onCountChanged?.();
+        } catch (err: any) {
+          notify('error', err.message);
+        }
+      },
+    });
   };
 
   const handlePromote = async () => {
@@ -920,6 +928,16 @@ export function StudentsPage({
           </div>
         </div>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title || ''}
+        message={confirmState?.message || ''}
+        confirmLabel={confirmState?.confirmLabel}
+        danger
+        onCancel={() => setConfirmState(null)}
+        onConfirm={() => confirmState?.onConfirm()}
+      />
     </div>
   );
 }

@@ -14,7 +14,7 @@ import {
 import { api } from '../api';
 import { SchoolSettings, StaffMember, Subject, TimetableSlot, User } from '../types';
 import { classRoman, DAYS, PERIODS } from '../utils';
-import { Badge, LoadingState, Modal } from '../components/ui';
+import { Badge, ConfirmDialog, LoadingState, Modal } from '../components/ui';
 
 function getSubjectTone(subject = ''): string {
   const s = subject.toLowerCase();
@@ -53,6 +53,7 @@ export function TimetablePage({
   const [slots, setSlots] = useState<TimetableSlot[]>([]);
   const [conflicts, setConflicts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [confirmState, setConfirmState] = useState<{ title: string; message: string; confirmLabel?: string; onConfirm: () => void } | null>(null);
 
   // Drag & drop state
   const [dragFrom, setDragFrom] = useState<{ day: string; period: number } | null>(null);
@@ -218,22 +219,31 @@ export function TimetablePage({
 
   const handleAutoFill = async () => {
     const overwrite = slots.length > 0;
-    if (
-      overwrite &&
-      !window.confirm(`Replace Class ${classRoman(classNum)}-${section}'s current timetable with a freshly generated conflict-free schedule?`)
-    ) {
+    const runFill = async () => {
+      try {
+        const res = await api<{ filled: number }>('/api/timetable/auto-fill', {
+          method: 'POST',
+          body: JSON.stringify({ class_num: classNum, section, overwrite }),
+        });
+        notify('success', `Auto-filled ${res.filled} periods for Class ${classRoman(classNum)}-${section}`);
+        load();
+      } catch (err: any) {
+        notify('error', err.message);
+      }
+    };
+    if (overwrite) {
+      setConfirmState({
+        title: `Replace Class ${classRoman(classNum)}-${section} Timetable?`,
+        message: 'Replaces the current weekly schedule with a freshly generated conflict-free timetable.',
+        confirmLabel: 'Replace & Auto-Fill',
+        onConfirm: () => {
+          setConfirmState(null);
+          runFill();
+        },
+      });
       return;
     }
-    try {
-      const res = await api<{ filled: number }>('/api/timetable/auto-fill', {
-        method: 'POST',
-        body: JSON.stringify({ class_num: classNum, section, overwrite }),
-      });
-      notify('success', `Auto-filled ${res.filled} periods for Class ${classRoman(classNum)}-${section}`);
-      load();
-    } catch (err: any) {
-      notify('error', err.message);
-    }
+    runFill();
   };
 
   const handleCopy = async (e: React.FormEvent) => {
@@ -269,18 +279,25 @@ export function TimetablePage({
     }
   };
 
-  const handleClearClass = async () => {
-    if (!window.confirm(`Clear ALL periods for Class ${classRoman(classNum)}-${section}?`)) return;
-    try {
-      await api('/api/timetable/clear', {
-        method: 'POST',
-        body: JSON.stringify({ class_num: classNum, section }),
-      });
-      notify('success', `Cleared Class ${classRoman(classNum)}-${section} timetable`);
-      load();
-    } catch (err: any) {
-      notify('error', err.message);
-    }
+  const handleClearClass = () => {
+    setConfirmState({
+      title: `Clear Class ${classRoman(classNum)}-${section} Timetable?`,
+      message: 'Removes ALL scheduled periods for this class and section.',
+      confirmLabel: 'Clear Timetable',
+      onConfirm: async () => {
+        setConfirmState(null);
+        try {
+          await api('/api/timetable/clear', {
+            method: 'POST',
+            body: JSON.stringify({ class_num: classNum, section }),
+          });
+          notify('success', `Cleared Class ${classRoman(classNum)}-${section} timetable`);
+          load();
+        } catch (err: any) {
+          notify('error', err.message);
+        }
+      },
+    });
   };
 
   const quickSubjectOptions = useMemo(() => {
@@ -764,6 +781,16 @@ export function TimetablePage({
           ))}
         </div>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title || ''}
+        message={confirmState?.message || ''}
+        confirmLabel={confirmState?.confirmLabel}
+        danger
+        onCancel={() => setConfirmState(null)}
+        onConfirm={() => confirmState?.onConfirm()}
+      />
     </div>
   );
 }

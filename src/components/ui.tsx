@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 
 export function Modal({
@@ -8,6 +9,7 @@ export function Modal({
   subtitle,
   children,
   maxWidth = 'max-w-2xl',
+  printable = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -15,15 +17,29 @@ export function Modal({
   subtitle?: string;
   children: React.ReactNode;
   maxWidth?: string;
+  printable?: boolean;
 }) {
+  useEffect(() => {
+    if (!open || !printable) return;
+    document.body.classList.add('has-printable-modal');
+    return () => {
+      document.body.classList.remove('has-printable-modal');
+    };
+  }, [open, printable]);
+
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 no-print">
-      <div className="fixed inset-0 bg-stone-900/50 backdrop-blur-[2px]" onClick={onClose} />
+
+  const content = (
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 ${
+        printable ? 'modal-printable-root' : 'no-print'
+      }`}
+    >
+      <div className="fixed inset-0 bg-stone-900/50 backdrop-blur-[2px] no-print" onClick={onClose} />
       <div
-        className={`relative z-10 w-full ${maxWidth} max-h-[92dvh] flex flex-col rounded-2xl bg-white shadow-2xl border border-stone-200 overflow-hidden`}
+        className={`modal-dialog relative z-10 w-full ${maxWidth} max-h-[92dvh] flex flex-col rounded-2xl bg-white shadow-2xl border border-stone-200 overflow-hidden`}
       >
-        <div className="flex items-start justify-between gap-2 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-stone-200 bg-[#faf9f6] shrink-0">
+        <div className="flex items-start justify-between gap-2 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-stone-200 bg-[#faf9f6] shrink-0 no-print">
           <div className="min-w-0">
             <h3 className="text-base sm:text-lg font-bold text-stone-900 font-display leading-snug">{title}</h3>
             {subtitle && <p className="text-xs text-stone-500 mt-0.5">{subtitle}</p>}
@@ -36,10 +52,12 @@ export function Modal({
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-4 sm:py-5">{children}</div>
+        <div className="modal-body overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-4 sm:py-5">{children}</div>
       </div>
     </div>
   );
+
+  return printable && typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 }
 
 export function Badge({

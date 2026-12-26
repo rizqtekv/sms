@@ -13,7 +13,7 @@ import {
 import { api } from '../api';
 import { User } from '../types';
 import { exportToCsv } from '../utils';
-import { Badge, LoadingState } from '../components/ui';
+import { Badge, ConfirmDialog, LoadingState } from '../components/ui';
 
 export function LogsPage({
   user,
@@ -26,6 +26,7 @@ export function LogsPage({
 }) {
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [confirmState, setConfirmState] = useState<{ title: string; message: string; confirmLabel?: string; onConfirm: () => void } | null>(null);
   const [category, setCategory] = useState('all');
   const [severity, setSeverity] = useState('all');
   const [search, setSearch] = useState('');
@@ -86,11 +87,18 @@ export function LogsPage({
     notify('success', 'All notifications marked as read');
   };
 
-  const clearLogs = async () => {
-    if (!window.confirm('Clear all activity log history?')) return;
-    await api('/api/logs/clear', { method: 'DELETE' });
-    notify('success', 'Activity logs cleared');
-    load();
+  const clearLogs = () => {
+    setConfirmState({
+      title: 'Clear All Activity Logs?',
+      message: 'This permanently deletes all recorded event and audit log history.',
+      confirmLabel: 'Clear Logs',
+      onConfirm: async () => {
+        setConfirmState(null);
+        await api('/api/logs/clear', { method: 'DELETE' });
+        notify('success', 'Activity logs cleared');
+        load();
+      },
+    });
   };
 
   const exportLogs = () => {
@@ -234,6 +242,16 @@ export function LogsPage({
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title || ''}
+        message={confirmState?.message || ''}
+        confirmLabel={confirmState?.confirmLabel}
+        danger
+        onCancel={() => setConfirmState(null)}
+        onConfirm={() => confirmState?.onConfirm()}
+      />
     </div>
   );
 }

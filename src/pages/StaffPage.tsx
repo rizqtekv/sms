@@ -6,7 +6,7 @@ import {
 import { api } from '../api';
 import { SchoolSettings, StaffMember, User } from '../types';
 import { formatCurrency, getInitials, exportToCsv } from '../utils';
-import { Badge, LoadingState, Modal } from '../components/ui';
+import { Badge, ConfirmDialog, LoadingState, Modal } from '../components/ui';
 
 const EMPTY_STAFF = {
   full_name: '',
@@ -42,6 +42,7 @@ export function StaffPage({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [confirmState, setConfirmState] = useState<{ title: string; message: string; confirmLabel?: string; onConfirm: () => void } | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<StaffMember | null>(null);
   const [form, setForm] = useState<any>(EMPTY_STAFF);
@@ -132,15 +133,22 @@ export function StaffPage({
     }
   };
 
-  const handleDelete = async (m: StaffMember) => {
-    if (!window.confirm(`Remove ${m.full_name} from staff records?`)) return;
-    try {
-      await api(`/api/staff/${m.id}`, { method: 'DELETE' });
-      notify('success', `Removed ${m.full_name}`);
-      load();
-    } catch (err: any) {
-      notify('error', err.message);
-    }
+  const handleDelete = (m: StaffMember) => {
+    setConfirmState({
+      title: `Remove ${m.full_name}?`,
+      message: `Removes ${m.full_name} (${m.employee_code}) from staff records. Linked timetable slots will show TBA.`,
+      confirmLabel: 'Remove Staff',
+      onConfirm: async () => {
+        setConfirmState(null);
+        try {
+          await api(`/api/staff/${m.id}`, { method: 'DELETE' });
+          notify('success', `Removed ${m.full_name}`);
+          load();
+        } catch (err: any) {
+          notify('error', err.message);
+        }
+      },
+    });
   };
 
   const handleBulkStatus = async (status: 'active' | 'on_leave' | 'inactive') => {
@@ -667,6 +675,16 @@ export function StaffPage({
           </div>
         </div>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title || ''}
+        message={confirmState?.message || ''}
+        confirmLabel={confirmState?.confirmLabel}
+        danger
+        onCancel={() => setConfirmState(null)}
+        onConfirm={() => confirmState?.onConfirm()}
+      />
     </div>
   );
 }

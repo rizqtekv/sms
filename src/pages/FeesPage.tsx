@@ -42,6 +42,7 @@ export function FeesPage({
   const [cbMonth, setCbMonth] = useState('');
   const [cbType, setCbType] = useState<'all' | 'income' | 'expense'>('all');
   const [loading, setLoading] = useState(true);
+  const [editFeeHead, setEditFeeHead] = useState<{ class_group: string; fee_head: string; amount: string; frequency: string; tier: string } | null>(null);
 
   // Payment modal
   const [payModal, setPayModal] = useState(false);
@@ -623,18 +624,15 @@ export function FeesPage({
                             <span>{formatCurrency(it.amount, sym)}</span>
                             {user.role === 'admin' && (
                               <button
-                                onClick={async () => {
-                                  const next = window.prompt(`Update ${it.fee_head} (${tier}) amount:`, String(it.amount));
-                                  if (next === null) return;
-                                  const amt = Number(next);
-                                  if (!Number.isFinite(amt) || amt < 0) return;
-                                  await api('/api/fees/structures', {
-                                    method: 'POST',
-                                    body: JSON.stringify({ class_group: it.class_group, fee_head: it.fee_head, amount: amt, frequency: it.frequency }),
-                                  });
-                                  notify('success', `Updated ${it.fee_head} to ${formatCurrency(amt, sym)}`);
-                                  loadStructures();
-                                }}
+                                onClick={() =>
+                                  setEditFeeHead({
+                                    class_group: it.class_group,
+                                    fee_head: it.fee_head,
+                                    amount: String(it.amount),
+                                    frequency: it.frequency,
+                                    tier,
+                                  })
+                                }
                                 className="text-[10px] font-semibold text-stone-400 hover:text-[#0f4c5c] underline cursor-pointer"
                               >
                                 Edit
@@ -902,6 +900,59 @@ export function FeesPage({
           </div>
         </div>
       )}
+
+      {/* Custom Fee Structure Edit Modal */}
+      <Modal
+        open={Boolean(editFeeHead)}
+        onClose={() => setEditFeeHead(null)}
+        title={editFeeHead ? `Update ${editFeeHead.fee_head} (${editFeeHead.tier})` : ''}
+        maxWidth="max-w-sm"
+      >
+        {editFeeHead && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const amt = Number(editFeeHead.amount);
+              if (!Number.isFinite(amt) || amt < 0) {
+                notify('error', 'Please enter a valid non-negative amount.');
+                return;
+              }
+              try {
+                await api('/api/fees/structures', {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    class_group: editFeeHead.class_group,
+                    fee_head: editFeeHead.fee_head,
+                    amount: amt,
+                    frequency: editFeeHead.frequency,
+                  }),
+                });
+                notify('success', `Updated ${editFeeHead.fee_head} to ${formatCurrency(amt, sym)}`);
+                setEditFeeHead(null);
+                loadStructures();
+              } catch (err: any) {
+                notify('error', err.message);
+              }
+            }}
+            className="space-y-3 text-sm"
+          >
+            <label className="block text-xs font-semibold text-stone-600">Fee Amount ({sym})</label>
+            <input
+              type="number"
+              min={0}
+              required
+              autoFocus
+              value={editFeeHead.amount}
+              onChange={(e) => setEditFeeHead({ ...editFeeHead, amount: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-stone-300"
+            />
+            <div className="flex justify-end gap-2 pt-2 border-t border-stone-200">
+              <button type="button" onClick={() => setEditFeeHead(null)} className="px-4 py-2 rounded-xl border border-stone-300 text-xs font-semibold cursor-pointer">Cancel</button>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-[#0f4c5c] text-white text-xs font-bold cursor-pointer">Save Amount</button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

@@ -425,12 +425,14 @@ export function TopBar({
           {quickOpen && (
             <div className="absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-stone-200 shadow-xl p-1.5 z-50">
               {[
-                { label: 'Students / Admission', icon: UserPlus, page: 'students' as PageId },
-                { label: 'Mark Attendance', icon: CalendarCheck, page: 'attendance' as PageId },
-                { label: 'Collect Fee / Receipt', icon: Wallet, page: 'fees' as PageId },
-                { label: 'Print Report Card', icon: Award, page: 'exams' as PageId },
-                { label: 'Start Live Test', icon: Radio, page: 'tests' as PageId },
-              ].map((item) => (
+                { label: 'Students / Admission', icon: UserPlus, page: 'students' as PageId, roles: ['admin', 'teacher', 'accountant'] },
+                { label: 'Mark Attendance', icon: CalendarCheck, page: 'attendance' as PageId, roles: ['admin', 'teacher'] },
+                { label: 'Collect Fee / Receipt', icon: Wallet, page: 'fees' as PageId, roles: ['admin', 'accountant'] },
+                { label: 'Print Report Card', icon: Award, page: 'exams' as PageId, roles: ['admin', 'teacher'] },
+                { label: 'Start Live Test', icon: Radio, page: 'tests' as PageId, roles: ['admin', 'teacher'] },
+              ]
+                .filter((item) => item.roles.includes(user.role))
+                .map((item) => (
                 <button
                   key={item.label}
                   onClick={() => {
@@ -475,16 +477,18 @@ export function TopBar({
                 <p className="text-[11px] text-stone-500">{roleLabel} • Session {school.academic_year}</p>
               </div>
               <div className="p-1.5">
-                <button
-                  onClick={() => {
-                    onSelect('settings');
-                    setProfileOpen(false);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-stone-700 hover:bg-stone-100 cursor-pointer"
-                >
-                  <Settings className="w-4 h-4 text-stone-500" />
-                  <span>School Settings</span>
-                </button>
+                {user.role === 'admin' && (
+                  <button
+                    onClick={() => {
+                      onSelect('settings');
+                      setProfileOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-stone-700 hover:bg-stone-100 cursor-pointer"
+                  >
+                    <Settings className="w-4 h-4 text-stone-500" />
+                    <span>School Settings</span>
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     setProfileOpen(false);

@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Save, Download, RotateCcw, Lock, Upload, Users, UserPlus, Trash2, KeyRound, GraduationCap, Sun, Moon, Copy, ShieldAlert, X } from 'lucide-react';
+import { Save, Download, RotateCcw, Lock, Upload, Users, UserPlus, Trash2, KeyRound, GraduationCap, Sun, Moon, Copy, ShieldAlert, X, BookOpen, Edit3, Plus, Database } from 'lucide-react';
 import { api } from '../api';
-import { SchoolSettings, User } from '../types';
-import { Badge } from '../components/ui';
+import { SchoolSettings, Subject, User } from '../types';
+import { Badge, ConfirmDialog, Modal } from '../components/ui';
 import { useTheme } from '../theme';
 
 export function SettingsPage({
@@ -20,7 +20,21 @@ export function SettingsPage({
   const [saving, setSaving] = useState(false);
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '' });
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const restoreInputRef = useRef<HTMLInputElement>(null);
   const { theme, setTheme } = useTheme();
+
+  // Subjects & Curriculum Manager
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [subGroup, setSubGroup] = useState('all');
+  const [subModalOpen, setSubModalOpen] = useState(false);
+  const [editingSub, setEditingSub] = useState<Subject | null>(null);
+  const [subForm, setSubForm] = useState({ name: '', code: '', class_group: 'primary', max_marks: 100, pass_marks: 33, is_optional: false });
+
+  // Custom Confirm & Prompt Dialogs (zero window.confirm / window.prompt)
+  const [confirmState, setConfirmState] = useState<{ title: string; message: string; confirmLabel?: string; danger?: boolean; onConfirm: () => void } | null>(null);
+  const [pwResetTarget, setPwResetTarget] = useState<any>(null);
+  const [pwResetValue, setPwResetValue] = useState('');
+  const [restoring, setRestoring] = useState(false);
 
   // Staff User Accounts & Password Reset Queue
   const [accounts, setAccounts] = useState<any[]>([]);
@@ -33,11 +47,76 @@ export function SettingsPage({
   const loadAccounts = useCallback(async () => {
     if (!isAdmin) return;
     try {
-      const [u, r] = await Promise.all([api('/api/users'), api('/api/password-resets')]);
+      const [u, r, s] = await Promise.all([
+        api('/api/users'),
+        api('/api/password-resets'),
+        api<Subject[]>('/api/subjects'),
+      ]);
       setAccounts(u);
       setResetRequests(r);
+      setSubjects(s);
     } catch {}
   }, [isAdmin]);
+
+  const handleSaveSubject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (editingSub) {
+        await api(`/api/subjects/${editingSub.id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ ...subForm, is_optional: subForm.is_optional ? 1 : 0 }),
+        });
+        notify('success', `Updated subject ${subForm.name}`);
+      } else {
+        await api('/api/subjects', {
+          method: 'POST',
+          body: JSON.stringify({ ...subForm, is_optional: subForm.is_optional ? 1 : 0 }),
+        });
+        notify('success', `Added subject ${subForm.name}`);
+      }
+      setSubModalOpen(false);
+      loadAccounts();
+    } catch (err: any) {
+      notify('error', err.message);
+    }
+  };
+
+  const handleRestoreFile = (file: File) => {
+    if (!file.name.toLowerCase().endsWith('.db')) {
+      notify('error', 'Please select a valid SQLite backup file ending in .db');
+      return;
+    }
+    setConfirmState({
+      title: 'Restore Database from Backup?',
+      message: `This will replace live school records using "${file.name}" (${Math.round(file.size / 1024)} KB). An automatic safety snapshot is taken first.`,
+      confirmLabel: 'Restore Now',
+      danger: true,
+      onConfirm: async () => {
+        setConfirmState(null);
+        setRestoring(true);
+        try {
+          const buf = await file.arrayBuffer();
+          const resp = await fetch('/api/backup/restore', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            credentials: 'include',
+            body: buf,
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.error || 'Restore failed');
+          const fresh = await api<SchoolSettings>('/api/settings');
+          onSchoolUpdated(fresh);
+          notify('success', `Restored ${data.restoredTables} tables (${data.counts.students} students, ${data.counts.staff} staff).`);
+          loadAccounts();
+        } catch (err: any) {
+          notify('error', err.message);
+        } finally {
+          setRestoring(false);
+          if (restoreInputRef.current) restoreInputRef.current.value = '';
+        }
+      },
+    });
+  };
 
   const issueResetCode = async (userId: number) => {
     try {
@@ -113,16 +192,25 @@ export function SettingsPage({
     }
   };
 
-  const resetDemo = async () => {
-    if (!window.confirm('Reset ALL data back to fresh sample Class 1–12 demo data?')) return;
-    try {
-      await api('/api/demo/reset', { method: 'POST' });
-      const fresh = await api<SchoolSettings>('/api/settings');
-      onSchoolUpdated(fresh);
-      notify('success', 'Fresh sample school data restored.');
-    } catch (err: any) {
-      notify('error', err.message);
-    }
+  const resetDemo = () => {
+    setConfirmState({
+      title: 'Reset All Sample Demo Data?',
+      message: 'This resets ALL students, staff, marks, attendance, and fees back to fresh Class 1–12 sample demo data. Download a backup first if needed.',
+      confirmLabel: 'Reset Data',
+      danger: true,
+      onConfirm: async () => {
+        setConfirmState(null);
+        try {
+          await api('/api/demo/reset', { method: 'POST' });
+          const fresh = await api<SchoolSettings>('/api/settings');
+          onSchoolUpdated(fresh);
+          notify('success', 'Fresh sample school data restored.');
+          loadAccounts();
+        } catch (err: any) {
+          notify('error', err.message);
+        }
+      },
+    });
   };
 
   return (
@@ -319,15 +407,9 @@ export function SettingsPage({
                   <button
                     type="button"
                     title="Reset password directly"
-                    onClick={async () => {
-                      const next = window.prompt(`Enter new password for @${a.username} (min 6 chars):`);
-                      if (!next || next.length < 6) return;
-                      try {
-                        await api(`/api/users/${a.id}/reset-password`, { method: 'POST', body: JSON.stringify({ newPassword: next }) });
-                        notify('success', `Password updated for @${a.username}`);
-                      } catch (err: any) {
-                        notify('error', err.message);
-                      }
+                    onClick={() => {
+                      setPwResetTarget(a);
+                      setPwResetValue('');
                     }}
                     className="p-1.5 rounded-lg text-stone-400 hover:bg-amber-50 hover:text-amber-700 cursor-pointer"
                   >
@@ -337,16 +419,24 @@ export function SettingsPage({
                     <button
                       type="button"
                       title="Delete account"
-                      onClick={async () => {
-                        if (!window.confirm(`Delete staff account @${a.username}?`)) return;
-                        try {
-                          await api(`/api/users/${a.id}`, { method: 'DELETE' });
-                          notify('success', `Removed @${a.username}`);
-                          loadAccounts();
-                        } catch (err: any) {
-                          notify('error', err.message);
-                        }
-                      }}
+                      onClick={() =>
+                        setConfirmState({
+                          title: `Delete Staff Account @${a.username}?`,
+                          message: `Remove login access for ${a.full_name}. Their staff directory record will remain intact.`,
+                          confirmLabel: 'Delete Account',
+                          danger: true,
+                          onConfirm: async () => {
+                            setConfirmState(null);
+                            try {
+                              await api(`/api/users/${a.id}`, { method: 'DELETE' });
+                              notify('success', `Removed @${a.username}`);
+                              loadAccounts();
+                            } catch (err: any) {
+                              notify('error', err.message);
+                            }
+                          },
+                        })
+                      }
                       className="p-1.5 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -441,6 +531,124 @@ export function SettingsPage({
         </div>
       )}
 
+      {/* Subjects & Curriculum Manager (Admin only) */}
+      {isAdmin && (
+        <div className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-bold text-stone-900 font-display flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-[#0f4c5c]" /> Subjects & Curriculum ({subjects.length})
+              </h3>
+              <p className="text-xs text-stone-500 mt-0.5">
+                Add, edit, or remove subjects for each wing & stream (e.g., Urdu, Sanskrit, Computer, Drawing).
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <select
+                value={subGroup}
+                onChange={(e) => setSubGroup(e.target.value)}
+                className="px-3 py-1.5 rounded-xl border border-stone-300 bg-white text-xs font-semibold"
+              >
+                <option value="all">All Wings</option>
+                <option value="primary">Primary (I–V)</option>
+                <option value="middle">Middle (VI–VIII)</option>
+                <option value="secondary">Secondary (IX–X)</option>
+                <option value="science">XI–XII Science</option>
+                <option value="commerce">XI–XII Commerce</option>
+                <option value="arts">XI–XII Arts</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingSub(null);
+                  setSubForm({ name: '', code: '', class_group: subGroup === 'all' ? 'primary' : subGroup, max_marks: 100, pass_marks: 33, is_optional: false });
+                  setSubModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0f4c5c] hover:bg-[#0c3f4d] text-white text-xs font-bold cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Subject
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto border border-stone-200 rounded-xl">
+            <table className="w-full text-xs min-w-[480px]">
+              <thead className="bg-[#faf9f6] border-b border-stone-200 text-left text-[10px] uppercase tracking-wider text-stone-500">
+                <tr>
+                  <th className="py-2.5 px-4">Subject</th>
+                  <th className="py-2.5 px-3">Code</th>
+                  <th className="py-2.5 px-3">Wing / Stream</th>
+                  <th className="py-2.5 px-3 text-center">Max / Pass</th>
+                  <th className="py-2.5 px-3 text-center">Type</th>
+                  <th className="py-2.5 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {subjects
+                  .filter((s) => subGroup === 'all' || s.class_group === subGroup)
+                  .map((s) => (
+                    <tr key={s.id} className="hover:bg-stone-50/70">
+                      <td className="py-2.5 px-4 font-semibold text-stone-900">{s.name}</td>
+                      <td className="py-2.5 px-3 font-mono text-stone-500">{s.code}</td>
+                      <td className="py-2.5 px-3 capitalize"><Badge tone="teal">{s.class_group}</Badge></td>
+                      <td className="py-2.5 px-3 text-center font-mono">{s.max_marks} / {s.pass_marks}</td>
+                      <td className="py-2.5 px-3 text-center">
+                        <Badge tone={s.is_optional ? 'amber' : 'stone'}>{s.is_optional ? 'Optional' : 'Core'}</Badge>
+                      </td>
+                      <td className="py-2.5 px-4 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingSub(s);
+                              setSubForm({
+                                name: s.name,
+                                code: s.code,
+                                class_group: s.class_group,
+                                max_marks: s.max_marks,
+                                pass_marks: s.pass_marks,
+                                is_optional: Boolean(s.is_optional),
+                              });
+                              setSubModalOpen(true);
+                            }}
+                            className="p-1.5 rounded-lg text-stone-400 hover:bg-amber-50 hover:text-amber-700 cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmState({
+                                title: `Delete Subject "${s.name}"?`,
+                                message: `Removes ${s.name} (${s.code}) from ${s.class_group}. Any existing marks linked to this subject will also be removed.`,
+                                confirmLabel: 'Delete Subject',
+                                danger: true,
+                                onConfirm: async () => {
+                                  setConfirmState(null);
+                                  try {
+                                    await api(`/api/subjects/${s.id}`, { method: 'DELETE' });
+                                    notify('success', `Deleted subject ${s.name}`);
+                                    loadAccounts();
+                                  } catch (err: any) {
+                                    notify('error', err.message);
+                                  }
+                                },
+                              })
+                            }
+                            className="p-1.5 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Change Password */}
         <form onSubmit={changePassword} className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3 text-sm">
@@ -457,9 +665,11 @@ export function SettingsPage({
         {/* Backup & Maintenance */}
         {isAdmin && (
           <div className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3 text-sm">
-            <h3 className="font-bold text-stone-900 font-display">Data Backup & Maintenance</h3>
+            <h3 className="font-bold text-stone-900 font-display flex items-center gap-2">
+              <Database className="w-4 h-4 text-[#0f4c5c]" /> Data Backup & Restore
+            </h3>
             <p className="text-xs text-stone-500">
-              Your entire school database lives in one compact SQLite file (`data/school.db`). Download a copy anytime for safekeeping.
+              Your entire school database lives in one SQLite file (<code className="font-mono">school.db</code>). Download backups or restore a saved <code className="font-mono">.db</code> snapshot live.
             </p>
             <a
               href="/api/backup/download"
@@ -467,6 +677,24 @@ export function SettingsPage({
             >
               <Download className="w-4 h-4" /> Download Database Backup (.db)
             </a>
+            <input
+              ref={restoreInputRef}
+              type="file"
+              accept=".db"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleRestoreFile(f);
+              }}
+            />
+            <button
+              type="button"
+              disabled={restoring}
+              onClick={() => restoreInputRef.current?.click()}
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[#0f4c5c]/40 bg-teal-50 hover:bg-teal-100 text-[#0f4c5c] text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              <Upload className="w-4 h-4" /> {restoring ? 'Restoring database...' : 'Upload & Restore Backup (.db)'}
+            </button>
             <button
               type="button"
               onClick={resetDemo}
@@ -477,6 +705,108 @@ export function SettingsPage({
           </div>
         )}
       </div>
+
+      {/* Add / Edit Subject Modal */}
+      <Modal
+        open={subModalOpen}
+        onClose={() => setSubModalOpen(false)}
+        title={editingSub ? `Edit Subject — ${editingSub.name}` : 'Add New Subject'}
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleSaveSubject} className="space-y-3.5 text-sm">
+          <div>
+            <label className="block text-xs font-semibold text-stone-600 mb-1">Subject Name *</label>
+            <input required value={subForm.name} onChange={(e) => setSubForm({ ...subForm, name: e.target.value })} placeholder="e.g. Urdu / Sanskrit / Computer" className="w-full px-3 py-2 rounded-xl border border-stone-300" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1">Code *</label>
+              <input required value={subForm.code} onChange={(e) => setSubForm({ ...subForm, code: e.target.value.toUpperCase() })} placeholder="e.g. URD" className="w-full px-3 py-2 rounded-xl border border-stone-300 font-mono uppercase" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1">Wing / Stream</label>
+              <select value={subForm.class_group} onChange={(e) => setSubForm({ ...subForm, class_group: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white">
+                <option value="primary">Primary (I–V)</option>
+                <option value="middle">Middle (VI–VIII)</option>
+                <option value="secondary">Secondary (IX–X)</option>
+                <option value="science">XI–XII Science</option>
+                <option value="commerce">XI–XII Commerce</option>
+                <option value="arts">XI–XII Arts</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1">Max Marks</label>
+              <input type="number" min={10} value={subForm.max_marks} onChange={(e) => setSubForm({ ...subForm, max_marks: Number(e.target.value) })} className="w-full px-3 py-2 rounded-xl border border-stone-300" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1">Pass Marks</label>
+              <input type="number" min={1} value={subForm.pass_marks} onChange={(e) => setSubForm({ ...subForm, pass_marks: Number(e.target.value) })} className="w-full px-3 py-2 rounded-xl border border-stone-300" />
+            </div>
+          </div>
+          <label className="inline-flex items-center gap-2 text-xs text-stone-700 cursor-pointer">
+            <input type="checkbox" checked={subForm.is_optional} onChange={(e) => setSubForm({ ...subForm, is_optional: e.target.checked })} className="w-4 h-4 rounded accent-[#0f4c5c]" />
+            <span>Optional / Additional subject</span>
+          </label>
+          <div className="flex justify-end gap-2 pt-2 border-t border-stone-200">
+            <button type="button" onClick={() => setSubModalOpen(false)} className="px-4 py-2 rounded-xl border border-stone-300 text-xs font-semibold cursor-pointer">Cancel</button>
+            <button type="submit" className="px-5 py-2 rounded-xl bg-[#0f4c5c] text-white text-xs font-bold cursor-pointer">Save Subject</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Direct Admin Password Reset Modal */}
+      <Modal
+        open={Boolean(pwResetTarget)}
+        onClose={() => setPwResetTarget(null)}
+        title={pwResetTarget ? `Reset Password — @${pwResetTarget.username}` : ''}
+        maxWidth="max-w-sm"
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!pwResetTarget || pwResetValue.length < 6) return;
+            try {
+              await api(`/api/users/${pwResetTarget.id}/reset-password`, {
+                method: 'POST',
+                body: JSON.stringify({ newPassword: pwResetValue }),
+              });
+              notify('success', `Password updated for @${pwResetTarget.username}`);
+              setPwResetTarget(null);
+            } catch (err: any) {
+              notify('error', err.message);
+            }
+          }}
+          className="space-y-3 text-sm"
+        >
+          <label className="block text-xs font-semibold text-stone-600">New Password (min 6 chars)</label>
+          <input
+            type="password"
+            required
+            minLength={6}
+            autoFocus
+            value={pwResetValue}
+            onChange={(e) => setPwResetValue(e.target.value)}
+            placeholder="Enter new password"
+            className="w-full px-3 py-2 rounded-xl border border-stone-300"
+          />
+          <div className="flex justify-end gap-2 pt-2 border-t border-stone-200">
+            <button type="button" onClick={() => setPwResetTarget(null)} className="px-4 py-2 rounded-xl border border-stone-300 text-xs font-semibold cursor-pointer">Cancel</button>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-[#0f4c5c] text-white text-xs font-bold cursor-pointer">Update Password</button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title || ''}
+        message={confirmState?.message || ''}
+        confirmLabel={confirmState?.confirmLabel}
+        danger={confirmState?.danger}
+        onCancel={() => setConfirmState(null)}
+        onConfirm={() => confirmState?.onConfirm()}
+      />
     </div>
   );
 }
