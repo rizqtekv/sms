@@ -18,21 +18,21 @@ import { Badge, LoadingState, Modal } from '../components/ui';
 
 function getSubjectTone(subject = ''): string {
   const s = subject.toLowerCase();
-  if (s.includes('math')) return 'bg-indigo-50/90 border-indigo-200/80 text-indigo-950';
-  if (s.includes('english')) return 'bg-amber-50/90 border-amber-200/80 text-amber-950';
-  if (s.includes('hindi') || s.includes('sanskrit')) return 'bg-rose-50/90 border-rose-200/80 text-rose-950';
-  if (s.includes('phys') && !s.includes('edu')) return 'bg-sky-50/90 border-sky-200/80 text-sky-950';
+  if (s.includes('math')) return 'bg-indigo-50/90 border-indigo-200/80 text-indigo-950 dark:bg-indigo-500/20 dark:border-indigo-400/35 dark:text-indigo-100';
+  if (s.includes('english')) return 'bg-amber-50/90 border-amber-200/80 text-amber-950 dark:bg-amber-500/20 dark:border-amber-400/35 dark:text-amber-100';
+  if (s.includes('hindi') || s.includes('sanskrit')) return 'bg-rose-50/90 border-rose-200/80 text-rose-950 dark:bg-rose-500/20 dark:border-rose-400/35 dark:text-rose-100';
+  if (s.includes('phys') && !s.includes('edu')) return 'bg-sky-50/90 border-sky-200/80 text-sky-950 dark:bg-sky-500/20 dark:border-sky-400/35 dark:text-sky-100';
   if (s.includes('chem') || s.includes('bio') || s.includes('science') || s.includes('evs') || s.includes('environ'))
-    return 'bg-emerald-50/90 border-emerald-200/80 text-emerald-950';
+    return 'bg-emerald-50/90 border-emerald-200/80 text-emerald-950 dark:bg-emerald-500/20 dark:border-emerald-400/35 dark:text-emerald-100';
   if (s.includes('social') || s.includes('hist') || s.includes('geo') || s.includes('polit'))
-    return 'bg-purple-50/90 border-purple-200/80 text-purple-950';
+    return 'bg-purple-50/90 border-purple-200/80 text-purple-950 dark:bg-purple-500/20 dark:border-purple-400/35 dark:text-purple-100';
   if (s.includes('computer') || s.includes('info') || s.includes('it'))
-    return 'bg-cyan-50/90 border-cyan-200/80 text-cyan-950';
+    return 'bg-cyan-50/90 border-cyan-200/80 text-cyan-950 dark:bg-cyan-500/20 dark:border-cyan-400/35 dark:text-cyan-100';
   if (s.includes('account') || s.includes('business') || s.includes('econ'))
-    return 'bg-teal-50/90 border-teal-200/80 text-teal-950';
+    return 'bg-teal-50/90 border-teal-200/80 text-teal-950 dark:bg-teal-500/20 dark:border-teal-400/35 dark:text-teal-100';
   if (s.includes('physical') || s.includes('sport') || s.includes('yoga'))
-    return 'bg-orange-50/90 border-orange-200/80 text-orange-950';
-  return 'bg-stone-50 border-stone-200 text-stone-900';
+    return 'bg-orange-50/90 border-orange-200/80 text-orange-950 dark:bg-orange-500/20 dark:border-orange-400/35 dark:text-orange-100';
+  return 'bg-stone-50 border-stone-200 text-stone-900 dark:bg-slate-700/40 dark:border-slate-600 dark:text-slate-100';
 }
 
 export function TimetablePage({
@@ -440,7 +440,7 @@ export function TimetablePage({
       </div>
 
       {/* Color-Coded Weekly Grid with Drag & Drop + Lunch Break */}
-      <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden print-sheet shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+      <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden print-sheet timetable-sheet shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
         <div className="px-5 py-3.5 bg-[#0d3b47] text-white flex items-center justify-between">
           <div>
             <h3 className="font-bold font-display text-base">
@@ -492,8 +492,8 @@ export function TimetablePage({
                         )}
                       </th>
                       {p.no === 3 && (
-                        <th className="w-10 bg-amber-50/80 border-r border-amber-200/70 text-[10px] font-bold text-amber-800 uppercase tracking-wider px-1">
-                          <Utensils className="w-3.5 h-3.5 mx-auto mb-0.5 text-amber-600" />
+                        <th className="w-10 bg-amber-50/80 dark:bg-amber-500/15 border-r border-amber-200/70 dark:border-amber-400/25 text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wider px-1">
+                          <Utensils className="w-3.5 h-3.5 mx-auto mb-0.5 text-amber-600 dark:text-amber-300" />
                           <span className="block text-[9px]">Break</span>
                         </th>
                       )}
@@ -560,8 +560,8 @@ export function TimetablePage({
                             )}
                           </td>
                           {p.no === 3 && (
-                            <td className="bg-amber-50/45 border-r border-amber-200/60 text-center align-middle">
-                              <span className="text-[9px] font-semibold text-amber-700/70 [writing-mode:vertical-rl] rotate-180 select-none">
+                            <td className="bg-amber-50/45 dark:bg-amber-500/10 border-r border-amber-200/60 dark:border-amber-400/20 text-center align-middle">
+                              <span className="text-[9px] font-semibold text-amber-700/70 dark:text-amber-300/80 [writing-mode:vertical-rl] rotate-180 select-none">
                                 Lunch
                               </span>
                             </td>

@@ -42,6 +42,12 @@ import { SchoolSettings, Student } from '../types';
 import { classRoman, DAYS, formatCurrency, formatDate, getInitials, PERIODS } from '../utils';
 import { Badge, LoadingState, Modal, StatCard } from '../components/ui';
 import { ThemeToggle } from '../theme';
+import {
+  SmartAttendanceView,
+  SmartFeesView,
+  SmartProfileView,
+  SmartResultsView,
+} from '../components/StudentSmartViews';
 
 export type StudentSection = 'dashboard' | 'tests' | 'notices' | 'results' | 'attendance' | 'fees' | 'timetable' | 'profile';
 
@@ -78,21 +84,21 @@ const ALL_NAV = NAV_GROUPS.flatMap((g) => g.items);
 
 function getSubjectTone(subject = ''): string {
   const s = subject.toLowerCase();
-  if (s.includes('math')) return 'bg-indigo-50/90 border-indigo-200/85 text-indigo-950';
-  if (s.includes('english')) return 'bg-amber-50/90 border-amber-200/85 text-amber-950';
-  if (s.includes('hindi') || s.includes('sanskrit')) return 'bg-rose-50/90 border-rose-200/85 text-rose-950';
-  if (s.includes('phys') && !s.includes('edu')) return 'bg-sky-50/90 border-sky-200/85 text-sky-950';
+  if (s.includes('math')) return 'bg-indigo-50/90 border-indigo-200/85 text-indigo-950 dark:bg-indigo-500/20 dark:border-indigo-400/35 dark:text-indigo-100';
+  if (s.includes('english')) return 'bg-amber-50/90 border-amber-200/85 text-amber-950 dark:bg-amber-500/20 dark:border-amber-400/35 dark:text-amber-100';
+  if (s.includes('hindi') || s.includes('sanskrit')) return 'bg-rose-50/90 border-rose-200/85 text-rose-950 dark:bg-rose-500/20 dark:border-rose-400/35 dark:text-rose-100';
+  if (s.includes('phys') && !s.includes('edu')) return 'bg-sky-50/90 border-sky-200/85 text-sky-950 dark:bg-sky-500/20 dark:border-sky-400/35 dark:text-sky-100';
   if (s.includes('chem') || s.includes('bio') || s.includes('science') || s.includes('evs') || s.includes('environ'))
-    return 'bg-emerald-50/90 border-emerald-200/85 text-emerald-950';
+    return 'bg-emerald-50/90 border-emerald-200/85 text-emerald-950 dark:bg-emerald-500/20 dark:border-emerald-400/35 dark:text-emerald-100';
   if (s.includes('social') || s.includes('hist') || s.includes('geo') || s.includes('polit') || s.includes('general'))
-    return 'bg-purple-50/90 border-purple-200/85 text-purple-950';
+    return 'bg-purple-50/90 border-purple-200/85 text-purple-950 dark:bg-purple-500/20 dark:border-purple-400/35 dark:text-purple-100';
   if (s.includes('computer') || s.includes('info') || s.includes('it'))
-    return 'bg-cyan-50/90 border-cyan-200/85 text-cyan-950';
+    return 'bg-cyan-50/90 border-cyan-200/85 text-cyan-950 dark:bg-cyan-500/20 dark:border-cyan-400/35 dark:text-cyan-100';
   if (s.includes('account') || s.includes('business') || s.includes('econ'))
-    return 'bg-teal-50/90 border-teal-200/85 text-teal-950';
+    return 'bg-teal-50/90 border-teal-200/85 text-teal-950 dark:bg-teal-500/20 dark:border-teal-400/35 dark:text-teal-100';
   if (s.includes('physical') || s.includes('sport') || s.includes('yoga'))
-    return 'bg-orange-50/90 border-orange-200/85 text-orange-950';
-  return 'bg-stone-50 border-stone-200 text-stone-900';
+    return 'bg-orange-50/90 border-orange-200/85 text-orange-950 dark:bg-orange-500/20 dark:border-orange-400/35 dark:text-orange-100';
+  return 'bg-stone-50 border-stone-200 text-stone-900 dark:bg-slate-700/40 dark:border-slate-600 dark:text-slate-100';
 }
 
 export function StudentPortalApp({
@@ -1233,114 +1239,17 @@ export function StudentPortalApp({
 
           {/* ---------------- EXAM RESULTS ---------------- */}
           {activeSection === 'results' && (
-            <div className="space-y-4">
-              {results.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-stone-200 py-16 text-center space-y-2">
-                  <Award className="w-9 h-9 text-stone-300 mx-auto" />
-                  <p className="text-sm font-semibold text-stone-700">No exam results published yet</p>
-                  <p className="text-xs text-stone-400">Once your teacher enters exam marks, your report cards will appear here.</p>
-                </div>
-              ) : (
-                results.map((r) => (
-                  <div key={r.exam.id} className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
-                    <div className="px-5 py-3.5 bg-[#0f4c5c] text-white flex items-center justify-between">
-                      <div>
-                        <h3 className="font-bold font-display">{r.exam.name}</h3>
-                        <p className="text-[11px] text-teal-200">{r.exam.term} • Session {r.exam.academic_year}</p>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-lg font-bold text-amber-300">{r.percentage}%</span>
-                        <span className="block text-[10px]">Grade {r.grade}</span>
-                      </div>
-                    </div>
-                    <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead className="bg-[#faf9f6] border-b border-stone-200 text-[11px] uppercase text-stone-500">
-                        <tr>
-                          <th className="py-2.5 px-4 sm:px-5 text-left">Subject</th>
-                          <th className="py-2.5 px-3 text-center">Max</th>
-                          <th className="py-2.5 px-4 sm:px-5 text-right">Obtained</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-stone-100">
-                        {r.marks.map((m: any) => (
-                          <tr key={m.id}>
-                            <td className="py-2.5 px-4 sm:px-5 font-medium">{m.subject_name}</td>
-                            <td className="py-2.5 px-3 text-center text-stone-500">{m.max_marks}</td>
-                            <td className="py-2.5 px-5 text-right font-bold text-[#0f4c5c]">
-                              {m.is_absent ? <span className="text-rose-700">AB</span> : m.marks_obtained}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    </div>
-                    {r.remark && (
-                      <div className="px-5 py-3 bg-amber-50/60 border-t border-amber-200/60 text-xs text-stone-700">
-                        <strong>Teacher’s Remark:</strong> <span className="italic">{r.remark}</span>
-                      </div>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
+            <SmartResultsView results={results} student={student} school={school} />
           )}
 
           {/* ---------------- ATTENDANCE ---------------- */}
           {activeSection === 'attendance' && attData && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <StatCard label="Overall Rate" value={`${attData.summary.percentage}%`} icon={CalendarCheck} accent="teal" />
-                <StatCard label="Present" value={attData.summary.present} icon={CheckCircle2} accent="emerald" />
-                <StatCard label="Absent" value={attData.summary.absent} icon={X} accent="rose" />
-                <StatCard label="Late" value={attData.summary.late} icon={Clock} accent="amber" />
-              </div>
-              <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
-                {attData.records.length === 0 ? (
-                  <div className="py-14 text-center text-sm text-stone-400">No attendance entries recorded yet.</div>
-                ) : (
-                  <div className="divide-y divide-stone-100">
-                    {attData.records.map((r: any) => (
-                      <div key={r.date} className="px-5 py-3 flex items-center justify-between text-sm">
-                        <span className="font-medium text-stone-800">{formatDate(r.date)}</span>
-                        <Badge tone={r.status === 'present' ? 'emerald' : r.status === 'absent' ? 'rose' : 'amber'}>
-                          {r.status}
-                        </Badge>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            <SmartAttendanceView attData={attData} />
           )}
 
           {/* ---------------- FEES ---------------- */}
           {activeSection === 'fees' && feeData && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <StatCard label="Total Billed" value={formatCurrency(feeData.totalBilled, sym)} icon={Wallet} accent="teal" />
-                <StatCard label="Total Paid" value={formatCurrency(feeData.totalPaid, sym)} icon={CheckCircle2} accent="emerald" />
-                <StatCard label="Balance Due" value={formatCurrency(feeData.balance, sym)} icon={Wallet} accent={feeData.balance > 0 ? 'rose' : 'emerald'} />
-              </div>
-              <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
-                <div className="px-5 py-3 bg-[#faf9f6] border-b border-stone-200 font-bold text-sm">Payment History</div>
-                {feeData.payments.length === 0 ? (
-                  <div className="py-12 text-center text-sm text-stone-400">No fee payments recorded yet.</div>
-                ) : (
-                  <div className="divide-y divide-stone-100">
-                    {feeData.payments.map((p: any) => (
-                      <div key={p.id} className="px-5 py-3 flex items-center justify-between text-sm">
-                        <div>
-                          <p className="font-mono text-xs font-bold text-[#0f4c5c]">{p.receipt_no}</p>
-                          <p className="text-xs text-stone-500">{formatDate(p.payment_date)} • {p.payment_mode}</p>
-                        </div>
-                        <strong className="text-emerald-700">{formatCurrency(p.amount_paid, sym)}</strong>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            <SmartFeesView feeData={feeData} student={student} school={school} sym={sym} />
           )}
 
           {/* ---------------- COLOR-CODED FULL-WIDTH TIMETABLE ---------------- */}
@@ -1361,7 +1270,7 @@ export function StudentPortalApp({
                 </button>
               </div>
 
-              <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden print-sheet shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+              <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden print-sheet timetable-sheet shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
                 <div className="px-5 py-3.5 bg-[#0d3b47] text-white flex items-center justify-between">
                   <div>
                     <h3 className="font-bold font-display text-base">
@@ -1386,8 +1295,8 @@ export function StudentPortalApp({
                               <span className="text-[10px] text-stone-400 font-normal">{p.time}</span>
                             </th>
                             {p.no === 3 && (
-                              <th className="w-10 bg-amber-50/80 border-r border-amber-200/70 text-[10px] font-bold text-amber-800 uppercase px-1">
-                                <Utensils className="w-3.5 h-3.5 mx-auto mb-0.5 text-amber-600" />
+                              <th className="w-10 bg-amber-50/80 dark:bg-amber-500/15 border-r border-amber-200/70 dark:border-amber-400/25 text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase px-1">
+                                <Utensils className="w-3.5 h-3.5 mx-auto mb-0.5 text-amber-600 dark:text-amber-300" />
                                 <span className="block text-[9px]">Break</span>
                               </th>
                             )}
@@ -1425,8 +1334,8 @@ export function StudentPortalApp({
                                     )}
                                   </td>
                                   {p.no === 3 && (
-                                    <td className="bg-amber-50/45 border-r border-amber-200/60 text-center align-middle">
-                                      <span className="text-[9px] font-semibold text-amber-700/70 [writing-mode:vertical-rl] rotate-180 select-none">
+                                    <td className="bg-amber-50/45 dark:bg-amber-500/10 border-r border-amber-200/60 dark:border-amber-400/20 text-center align-middle">
+                                      <span className="text-[9px] font-semibold text-amber-700/70 dark:text-amber-300/80 [writing-mode:vertical-rl] rotate-180 select-none">
                                         Lunch
                                       </span>
                                     </td>
@@ -1446,77 +1355,27 @@ export function StudentPortalApp({
 
           {/* ---------------- PROFILE & PASSWORD ---------------- */}
           {activeSection === 'profile' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <div className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4">
-                <div className="flex items-center gap-4 pb-4 border-b border-stone-100">
-                  {(student as any).photo_data ? (
-                    <img src={(student as any).photo_data} alt={student.full_name} className="w-16 h-16 rounded-2xl object-cover border-2 border-[#0f4c5c]/25" />
-                  ) : (
-                    <div className="w-14 h-14 rounded-2xl bg-[#0f4c5c] text-amber-300 flex items-center justify-center text-xl font-bold">
-                      {getInitials(student.full_name)}
-                    </div>
-                  )}
-                  <div>
-                    <h3 className="font-bold text-stone-900 text-lg font-display">{student.full_name}</h3>
-                    <p className="text-xs text-stone-500 font-mono">{student.admission_no} • Class {classRoman(student.class_num)}-{student.section} (Roll #{student.roll_no})</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4 text-xs">
-                  <div><span className="text-stone-400 block">Date of Birth</span><strong className="text-stone-900">{formatDate(student.dob)}</strong></div>
-                  <div><span className="text-stone-400 block">Blood Group</span><strong className="text-stone-900">{student.blood_group || '—'}</strong></div>
-                  <div><span className="text-stone-400 block">Guardian</span><strong className="text-stone-900">{student.guardian_name}</strong></div>
-                  <div><span className="text-stone-400 block">Phone</span><strong className="text-stone-900">{student.guardian_phone || '—'}</strong></div>
-                  <div className="col-span-2"><span className="text-stone-400 block">Home Address</span><strong className="text-stone-900">{student.address || '—'}</strong></div>
-                </div>
-              </div>
-
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  setPwMsg(null);
-                  try {
-                    await api('/api/student-auth/change-password', {
-                      method: 'POST',
-                      body: JSON.stringify(pwForm),
-                    });
-                    setPwForm({ currentPassword: '', newPassword: '' });
-                    setPwMsg({ type: 'ok', text: 'Password updated successfully!' });
-                  } catch (err: any) {
-                    setPwMsg({ type: 'err', text: err.message });
-                  }
-                }}
-                className="bg-white rounded-2xl border border-stone-200 p-6 space-y-3.5 text-sm"
-              >
-                <h3 className="font-bold text-stone-900 font-display flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-[#0f4c5c]" /> Change Portal Password
-                </h3>
-                {pwMsg && (
-                  <p className={`text-xs font-semibold px-3 py-2 rounded-lg ${pwMsg.type === 'ok' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'}`}>
-                    {pwMsg.text}
-                  </p>
-                )}
-                <input
-                  type="password"
-                  required
-                  value={pwForm.currentPassword}
-                  onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
-                  placeholder="Current password (default: student123)"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"
-                />
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={pwForm.newPassword}
-                  onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
-                  placeholder="New password (min 6 chars)"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"
-                />
-                <button type="submit" className="w-full py-2.5 rounded-xl bg-[#0f4c5c] hover:bg-[#0c3f4d] text-white font-bold text-xs cursor-pointer">
-                  Update Password
-                </button>
-              </form>
-            </div>
+            <SmartProfileView
+              student={student}
+              school={school}
+              pwForm={pwForm}
+              setPwForm={setPwForm}
+              pwMsg={pwMsg}
+              onChangePassword={async (e) => {
+                e.preventDefault();
+                setPwMsg(null);
+                try {
+                  await api('/api/student-auth/change-password', {
+                    method: 'POST',
+                    body: JSON.stringify(pwForm),
+                  });
+                  setPwForm({ currentPassword: '', newPassword: '' });
+                  setPwMsg({ type: 'ok', text: 'Password updated successfully!' });
+                } catch (err: any) {
+                  setPwMsg({ type: 'err', text: err.message });
+                }
+              }}
+            />
           )}
         </main>
       </div>

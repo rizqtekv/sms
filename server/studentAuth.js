@@ -335,7 +335,7 @@ export function registerStudentPortalRoutes(app, { requireAuth, requireRoles, sa
   }));
 
   app.get('/api/student/attendance', requireStudent, safe((req, res) => {
-    const rows = db.prepare(`SELECT date, status, note FROM attendance WHERE student_id = ? ORDER BY date DESC LIMIT 60`).all(req.student.id);
+    const rows = db.prepare(`SELECT date, status, note FROM attendance WHERE student_id = ? ORDER BY date DESC LIMIT 365`).all(req.student.id);
     const summary = {
       present: rows.filter((r) => r.status === 'present').length,
       absent: rows.filter((r) => r.status === 'absent').length,

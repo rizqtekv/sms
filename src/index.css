@@ -116,36 +116,36 @@
   }
 
   /* Preserve pure white inside printable paper previews so certificates/report cards look accurate */
-  html.dark .print-sheet,
-  html.dark .print-sheet .bg-white,
-  html.dark .print-sheet.bg-white {
+  html.dark .print-sheet:not(.timetable-sheet),
+  html.dark .print-sheet:not(.timetable-sheet) .bg-white,
+  html.dark .print-sheet:not(.timetable-sheet).bg-white {
     background-color: #ffffff;
     color: #111827;
   }
-  html.dark .print-sheet .text-stone-900,
-  html.dark .print-sheet .text-stone-800,
-  html.dark .print-sheet .text-stone-700,
-  html.dark .print-sheet .text-stone-600 {
+  html.dark .print-sheet:not(.timetable-sheet) .text-stone-900,
+  html.dark .print-sheet:not(.timetable-sheet) .text-stone-800,
+  html.dark .print-sheet:not(.timetable-sheet) .text-stone-700,
+  html.dark .print-sheet:not(.timetable-sheet) .text-stone-600 {
     color: #1f2937;
   }
-  html.dark .print-sheet .text-stone-500,
-  html.dark .print-sheet .text-stone-400 {
+  html.dark .print-sheet:not(.timetable-sheet) .text-stone-500,
+  html.dark .print-sheet:not(.timetable-sheet) .text-stone-400 {
     color: #6b7280;
   }
-  html.dark .print-sheet .border-stone-200,
-  html.dark .print-sheet .border-stone-300,
-  html.dark .print-sheet .border-stone-400 {
+  html.dark .print-sheet:not(.timetable-sheet) .border-stone-200,
+  html.dark .print-sheet:not(.timetable-sheet) .border-stone-300,
+  html.dark .print-sheet:not(.timetable-sheet) .border-stone-400 {
     border-color: #d1d5db;
   }
-  html.dark .print-sheet .bg-stone-50,
-  html.dark .print-sheet .bg-stone-100,
-  html.dark .print-sheet .bg-\[\#faf9f6\] {
+  html.dark .print-sheet:not(.timetable-sheet) .bg-stone-50,
+  html.dark .print-sheet:not(.timetable-sheet) .bg-stone-100,
+  html.dark .print-sheet:not(.timetable-sheet) .bg-\[\#faf9f6\] {
     background-color: #f8fafc;
   }
-  html.dark .print-sheet table,
-  html.dark .print-sheet tr,
-  html.dark .print-sheet td,
-  html.dark .print-sheet th {
+  html.dark .print-sheet:not(.timetable-sheet) table,
+  html.dark .print-sheet:not(.timetable-sheet) tr,
+  html.dark .print-sheet:not(.timetable-sheet) td,
+  html.dark .print-sheet:not(.timetable-sheet) th {
     border-color: #cbd5e1;
   }
 
@@ -446,9 +446,9 @@
   }
 
   /* Prevent print preview sheets inside dark mode from getting overridden inputs */
-  html.dark .print-sheet input,
-  html.dark .print-sheet select,
-  html.dark .print-sheet textarea {
+  html.dark .print-sheet:not(.timetable-sheet) input,
+  html.dark .print-sheet:not(.timetable-sheet) select,
+  html.dark .print-sheet:not(.timetable-sheet) textarea {
     background-color: #ffffff;
     color: #111827;
     border-color: #d1d5db;
