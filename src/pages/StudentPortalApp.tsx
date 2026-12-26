@@ -32,6 +32,10 @@ import {
   CalendarClock,
   Megaphone,
   Pin,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  Send,
 } from 'lucide-react';
 import { api } from '../api';
 import { SchoolSettings, Student } from '../types';
@@ -109,10 +113,16 @@ export function StudentPortalApp({
   // Login form state
   const [admInput, setAdmInput] = useState('');
   const [pwInput, setPwInput] = useState('');
+  const [showStuPw, setShowStuPw] = useState(false);
   const [loginErr, setLoginErr] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
   const [demoHint, setDemoHint] = useState<{ student: any; defaultPassword: string } | null>(null);
   const [quickCode, setQuickCode] = useState('');
+  const [stuForgotOpen, setStuForgotOpen] = useState(false);
+  const [stuFpAdm, setStuFpAdm] = useState('');
+  const [stuFpNote, setStuFpNote] = useState('');
+  const [stuFpBusy, setStuFpBusy] = useState(false);
+  const [stuFpMsg, setStuFpMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Portal state
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -329,116 +339,226 @@ export function StudentPortalApp({
           <div className="hidden lg:block absolute top-6 right-6">
             <ThemeToggle variant="pill" showLabel />
           </div>
-          <div className="w-full max-w-md space-y-6">
-            <div>
-              <h2 className="text-2xl font-bold text-stone-900 font-display">Student Sign In</h2>
-              <p className="text-sm text-stone-500 mt-1">
-                Default password is <code className="bg-stone-200/70 px-1.5 py-0.5 rounded text-xs">student123</code> (or your DOB as DDMMYYYY).
-              </p>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                doLogin(admInput, pwInput);
-              }}
-              className="space-y-4"
-            >
-              {loginErr && (
-                <div className="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-2.5 text-xs font-medium">
-                  {loginErr}
-                </div>
-              )}
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
-                  Admission Number
-                </label>
-                <div className="relative">
-                  <KeyRound className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    required
-                    value={admInput}
-                    onChange={(e) => setAdmInput(e.target.value.toUpperCase())}
-                    placeholder="e.g. SRMS-2026-1001"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-300 bg-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="password"
-                    required
-                    value={pwInput}
-                    onChange={(e) => setPwInput(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
-                  />
-                </div>
-              </div>
-              <button
-                type="submit"
-                disabled={loggingIn}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#0f4c5c] hover:bg-[#0c3f4d] text-white font-bold text-sm cursor-pointer disabled:opacity-60"
-              >
-                <span>{loggingIn ? 'Signing in...' : 'Sign In to Student Portal'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-
-            {demoHint?.student && (
+          <div className="w-full max-w-[420px] space-y-5">
+            {/* Matching Portal Switcher */}
+            <div className="grid grid-cols-2 p-1 rounded-2xl bg-stone-100 border border-stone-200">
               <button
                 type="button"
-                onClick={() => {
-                  setAdmInput(demoHint.student.admission_no);
-                  setPwInput(demoHint.defaultPassword);
-                  doLogin(demoHint.student.admission_no, demoHint.defaultPassword);
-                }}
-                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-teal-200 bg-teal-50/60 hover:bg-teal-50 text-left transition cursor-pointer"
+                onClick={onGoStaffLogin}
+                className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-stone-500 hover:text-stone-900 text-xs font-semibold transition cursor-pointer"
               >
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#0f4c5c] flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-amber-600" /> Quick Demo Student Login
-                  </p>
-                  <p className="text-xs text-stone-700 mt-0.5 font-semibold">
-                    {demoHint.student.full_name} • Class {classRoman(demoHint.student.class_num)}-{demoHint.student.section} ({demoHint.student.admission_no})
-                  </p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#0f4c5c] shrink-0" />
+                <ShieldCheck className="w-3.5 h-3.5" /> Staff & Admin
               </button>
-            )}
+              <div className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white text-[#0f4c5c] text-xs font-bold shadow-sm">
+                <GraduationCap className="w-3.5 h-3.5" /> Student Portal
+              </div>
+            </div>
 
-            <div className="pt-5 border-t border-stone-200">
-              <p className="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
-                <Radio className="w-3.5 h-3.5 text-emerald-600" /> Join a Live Online Test Directly
-              </p>
+            <div className="bg-white rounded-3xl border border-stone-200 shadow-[0_12px_40px_-12px_rgba(12,57,69,0.12)] p-6 sm:p-8 space-y-5">
+              <div>
+                <h2 className="text-2xl font-extrabold text-stone-900 font-display tracking-tight">Student Sign In</h2>
+                <p className="text-sm text-stone-500 mt-1">
+                  Default password is <code className="bg-stone-200/70 px-1.5 py-0.5 rounded text-xs">student123</code> (or your DOB as DDMMYYYY).
+                </p>
+              </div>
+
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (quickCode.trim()) onOpenTest(quickCode.trim().toUpperCase(), null);
+                  doLogin(admInput, pwInput);
                 }}
-                className="flex gap-2"
+                className="space-y-4"
               >
-                <input
-                  value={quickCode}
-                  onChange={(e) => setQuickCode(e.target.value.toUpperCase())}
-                  placeholder="Enter code (e.g. MATH10)"
-                  className="flex-1 px-3 py-2 rounded-xl border border-stone-300 bg-white font-mono text-xs uppercase tracking-wider"
-                />
+                {loginErr && (
+                  <div className="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-2.5 text-xs font-medium">
+                    {loginErr}
+                  </div>
+                )}
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                    Admission Number
+                  </label>
+                  <div className="relative">
+                    <KeyRound className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      required
+                      value={admInput}
+                      onChange={(e) => setAdmInput(e.target.value.toUpperCase())}
+                      placeholder="e.g. SRMS-2026-1001"
+                      className="w-full h-11 pl-10 pr-4 rounded-xl border border-stone-300 bg-[#faf9f6] font-mono text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-semibold text-stone-700">
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStuFpAdm(admInput);
+                        setStuFpNote('');
+                        setStuFpMsg(null);
+                        setStuForgotOpen(true);
+                      }}
+                      className="text-xs font-semibold text-[#0f4c5c] hover:underline cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type={showStuPw ? 'text' : 'password'}
+                      required
+                      value={pwInput}
+                      onChange={(e) => setPwInput(e.target.value)}
+                      placeholder="Enter your password"
+                      className="w-full h-11 pl-10 pr-11 rounded-xl border border-stone-300 bg-[#faf9f6] text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowStuPw((v) => !v)}
+                      aria-label={showStuPw ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 cursor-pointer"
+                    >
+                      {showStuPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
+                  disabled={loggingIn}
+                  className="w-full h-11 flex items-center justify-center gap-2 rounded-xl bg-[#0f4c5c] hover:bg-[#0c3f4d] text-white font-bold text-sm cursor-pointer disabled:opacity-60"
                 >
-                  Join
+                  <span>{loggingIn ? 'Signing in...' : 'Sign In to Student Portal'}</span>
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               </form>
+
+              {demoHint?.student && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdmInput(demoHint.student.admission_no);
+                    setPwInput(demoHint.defaultPassword);
+                    doLogin(demoHint.student.admission_no, demoHint.defaultPassword);
+                  }}
+                  className="w-full flex items-center justify-between p-3 rounded-xl border border-teal-200 bg-teal-50/60 hover:bg-teal-50 text-left transition cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#0f4c5c] flex items-center gap-1">
+                      <Sparkles className="w-3 h-3 text-amber-600" /> Quick Demo Student
+                    </p>
+                    <p className="text-xs text-stone-700 mt-0.5 font-semibold truncate">
+                      {demoHint.student.full_name} • Class {classRoman(demoHint.student.class_num)}-{demoHint.student.section} ({demoHint.student.admission_no})
+                    </p>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-[#0f4c5c] shrink-0" />
+                </button>
+              )}
+
+              <div className="pt-4 border-t border-stone-200">
+                <p className="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                  <Radio className="w-3.5 h-3.5 text-emerald-600" /> Join a Live Online Test Directly
+                </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (quickCode.trim()) onOpenTest(quickCode.trim().toUpperCase(), null);
+                  }}
+                  className="flex gap-2"
+                >
+                  <input
+                    value={quickCode}
+                    onChange={(e) => setQuickCode(e.target.value.toUpperCase())}
+                    placeholder="Enter code (e.g. MATH10)"
+                    className="flex-1 h-10 px-3 rounded-xl border border-stone-300 bg-[#faf9f6] font-mono text-xs uppercase tracking-wider"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 h-10 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
+                  >
+                    Join
+                  </button>
+                </form>
+              </div>
             </div>
           </div>
         </div>
+
+        {/* Student Forgot Password Modal */}
+        <Modal
+          open={stuForgotOpen}
+          onClose={() => !stuFpBusy && setStuForgotOpen(false)}
+          title="Student Password Help"
+          subtitle="Request a password reset from your school office"
+          maxWidth="max-w-md"
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setStuFpMsg(null);
+              setStuFpBusy(true);
+              try {
+                const res = await api<{ message: string }>('/api/student-auth/forgot-password', {
+                  method: 'POST',
+                  body: JSON.stringify({ admission_no: stuFpAdm.trim(), note: stuFpNote.trim() }),
+                });
+                setStuFpMsg({ type: 'ok', text: res.message });
+                setStuFpNote('');
+              } catch (err: any) {
+                setStuFpMsg({ type: 'err', text: err.message });
+              } finally {
+                setStuFpBusy(false);
+              }
+            }}
+            className="space-y-4 text-sm"
+          >
+            <p className="text-xs text-stone-500 leading-relaxed">
+              Try your date of birth in <strong className="font-mono">DDMMYYYY</strong> format or default <strong className="font-mono">student123</strong>. If you still can&apos;t sign in, send a reset request to your school office below.
+            </p>
+            {stuFpMsg && (
+              <div
+                className={`rounded-xl px-3.5 py-2.5 text-xs font-medium border ${
+                  stuFpMsg.type === 'ok'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-rose-50 border-rose-200 text-rose-800'
+                }`}
+              >
+                {stuFpMsg.text}
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-semibold text-stone-700 mb-1">Admission Number *</label>
+              <input
+                required
+                value={stuFpAdm}
+                onChange={(e) => setStuFpAdm(e.target.value.toUpperCase())}
+                placeholder="e.g. SRMS-2026-1001"
+                className="w-full h-10 px-3 rounded-xl border border-stone-300 font-mono text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-stone-700 mb-1">Message / Parent Phone (Optional)</label>
+              <input
+                value={stuFpNote}
+                onChange={(e) => setStuFpNote(e.target.value)}
+                placeholder="e.g. Class 10-A, call guardian"
+                className="w-full h-10 px-3 rounded-xl border border-stone-300 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={stuFpBusy}
+              className="w-full h-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0f4c5c] hover:bg-[#0c3f4d] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+            >
+              <Send className="w-3.5 h-3.5" />
+              {stuFpBusy ? 'Sending...' : 'Request Password Reset'}
+            </button>
+          </form>
+        </Modal>
       </div>
     );
   }

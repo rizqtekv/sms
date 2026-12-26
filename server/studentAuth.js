@@ -96,6 +96,33 @@ export function registerStudentPortalRoutes(app, { requireAuth, requireRoles, sa
     res.json({ ok: true });
   });
 
+  app.post('/api/student-auth/forgot-password', rateLimit({ windowMs: 60_000, max: 10, message: 'Too many requests. Please wait a minute.' }), safe((req, res) => {
+    const cleanAdm = String(req.body?.admission_no || '').trim().toUpperCase();
+    const note = String(req.body?.note || '').trim().slice(0, 240);
+    if (!cleanAdm) {
+      return res.status(400).json({ error: 'Please enter your Admission Number.' });
+    }
+    const stu = db.prepare(`SELECT id, admission_no, full_name, class_num, section FROM students WHERE UPPER(admission_no) = ?`).get(cleanAdm);
+    if (stu) {
+      db.prepare(`
+        INSERT INTO password_reset_requests (account_type, identifier, student_id, full_name, role_or_class, note, status)
+        VALUES ('student', ?, ?, ?, ?, ?, 'pending')
+      `).run(stu.admission_no, stu.id, stu.full_name, `Class ${stu.class_num}-${stu.section}`, note);
+
+      logActivity({
+        category: 'student',
+        severity: 'warning',
+        title: `Student password reset requested: ${stu.full_name}`,
+        message: `${stu.admission_no} • Class ${stu.class_num}-${stu.section}${note ? ` — "${note}"` : ''}. Reset from Students Directory or School Settings.`,
+        actor: stu.full_name,
+      });
+    }
+    res.json({
+      ok: true,
+      message: 'Reset request sent to the school office. Your class teacher or Admin will reset your password to the default (student123) or share a new one.',
+    });
+  }));
+
   app.get('/api/student-auth/me', safe((req, res) => {
     const student = getSessionStudent(req);
     if (!student || !student.login_enabled) return res.status(401).json({ error: 'Not signed in' });

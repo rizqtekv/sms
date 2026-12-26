@@ -6,7 +6,6 @@ import {
   Wallet,
   ArrowUpRight,
   Award,
-  Heart,
   Clock,
 } from 'lucide-react';
 import {
@@ -62,7 +61,7 @@ export function DashboardPage({
 
   return (
     <div className="space-y-6">
-      {/* Welcome & Dedication banner */}
+      {/* Welcome banner */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0d3b47] via-[#0f4c5c] to-[#1a6570] text-white p-6 shadow-sm">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -72,10 +71,9 @@ export function DashboardPage({
             <h1 className="font-serif-doc text-2xl sm:text-3xl font-bold mt-1">
               {school.school_name}
             </h1>
-            {school.dedication_note && (
-              <p className="mt-2 text-sm text-teal-100/90 flex items-center gap-2 max-w-2xl">
-                <Heart className="w-4 h-4 text-amber-300 shrink-0 fill-amber-300/30" />
-                <span className="italic">{school.dedication_note}</span>
+            {school.tagline && (
+              <p className="mt-1.5 text-sm text-teal-100/90 max-w-2xl">
+                {school.tagline}
               </p>
             )}
           </div>

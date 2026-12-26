@@ -1,4 +1,5 @@
 import express from 'express';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -125,6 +126,136 @@ app.post('/api/auth/change-password', requireAuth, safe((req, res) => {
   }
   db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(String(newPassword)), req.user.id);
   res.json({ ok: true, message: 'Password updated successfully.' });
+}));
+
+const hashResetCode = (code) => crypto.createHash('sha256').update(String(code).trim()).digest('hex');
+
+app.post('/api/auth/forgot-password', rateLimit({ windowMs: 60_000, max: 10, message: 'Too many reset requests. Please wait a minute.' }), safe((req, res) => {
+  const raw = String(req.body?.username || '').trim().toLowerCase();
+  const note = String(req.body?.note || '').trim().slice(0, 240);
+  if (!raw) {
+    return res.status(400).json({ error: 'Please enter your username or registered email.' });
+  }
+  const user = db.prepare(`SELECT id, username, full_name, role, staff_id FROM users WHERE LOWER(username) = ?`).get(raw)
+    || db.prepare(`
+        SELECT u.id, u.username, u.full_name, u.role, u.staff_id
+        FROM users u JOIN staff s ON s.id = u.staff_id
+        WHERE LOWER(s.email) = ?
+      `).get(raw);
+
+  if (user) {
+    db.prepare(`
+      INSERT INTO password_reset_requests (account_type, identifier, user_id, full_name, role_or_class, note, status)
+      VALUES ('staff', ?, ?, ?, ?, ?, 'pending')
+    `).run(user.username, user.id, user.full_name, user.role, note);
+
+    logActivity({
+      category: 'system',
+      severity: 'warning',
+      title: `Password reset requested: @${user.username}`,
+      message: `${user.full_name} (${user.role}) requested a password reset${note ? ` — "${note}"` : ''}. Open School Settings → Staff Login Accounts to generate a 6-digit reset code.`,
+      actor: user.full_name,
+    });
+  }
+
+  res.json({
+    ok: true,
+    message: 'If this account exists, a reset request has been sent to the Principal / Admin office. Ask them for your 6-digit reset code to set a new password.',
+  });
+}));
+
+app.post('/api/auth/reset-password', rateLimit({ windowMs: 60_000, max: 10, message: 'Too many reset attempts. Please wait a minute.' }), safe((req, res) => {
+  const username = String(req.body?.username || '').trim().toLowerCase();
+  const code = String(req.body?.code || '').trim().replace(/\s+/g, '');
+  const newPassword = String(req.body?.newPassword || '');
+
+  if (!username || !code || newPassword.length < 6) {
+    return res.status(400).json({ error: 'Username, 6-digit reset code, and new password (6+ chars) are required.' });
+  }
+  const user = db.prepare('SELECT id, username, full_name FROM users WHERE LOWER(username) = ?').get(username);
+  if (!user) {
+    return res.status(400).json({ error: 'Invalid or expired reset code.' });
+  }
+  const codeHash = hashResetCode(code);
+  const reqRow = db.prepare(`
+    SELECT * FROM password_reset_requests
+    WHERE user_id = ? AND account_type = 'staff' AND status = 'issued'
+      AND code_hash = ? AND expires_at > datetime('now')
+    ORDER BY id DESC LIMIT 1
+  `).get(user.id, codeHash);
+
+  if (!reqRow) {
+    return res.status(400).json({ error: 'Invalid or expired reset code. Please request a new code from your Admin.' });
+  }
+
+  db.exec('BEGIN');
+  try {
+    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(newPassword), user.id);
+    db.prepare(`UPDATE password_reset_requests SET status = 'completed', code_hash = '' WHERE user_id = ? AND status IN ('pending','issued')`).run(user.id);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  logActivity({
+    category: 'system',
+    severity: 'success',
+    title: `Password reset completed: @${user.username}`,
+    message: `${user.full_name} set a new password using a verified reset code.`,
+    actor: user.full_name,
+  });
+
+  res.json({ ok: true, message: 'Password updated! You can now sign in with your new password.' });
+}));
+
+app.get('/api/password-resets', requireAuth, requireRoles('admin'), safe((req, res) => {
+  const rows = db.prepare(`
+    SELECT id, account_type, identifier, user_id, student_id, full_name, role_or_class, note, expires_at, status, created_at
+    FROM password_reset_requests
+    WHERE status IN ('pending','issued')
+    ORDER BY id DESC
+    LIMIT 30
+  `).all();
+  res.json(rows);
+}));
+
+app.post('/api/users/:id/issue-reset-code', requireAuth, requireRoles('admin'), safe((req, res) => {
+  const userId = Number(req.params.id);
+  const user = db.prepare('SELECT id, username, full_name, role FROM users WHERE id = ?').get(userId);
+  if (!user) return res.status(404).json({ error: 'User account not found.' });
+
+  const code = String(crypto.randomInt(100000, 1000000));
+  const codeHash = hashResetCode(code);
+  const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString().replace('T', ' ').slice(0, 19);
+
+  db.exec('BEGIN');
+  try {
+    db.prepare(`UPDATE password_reset_requests SET status = 'dismissed', code_hash = '' WHERE user_id = ? AND status IN ('pending','issued')`).run(userId);
+    db.prepare(`
+      INSERT INTO password_reset_requests (account_type, identifier, user_id, full_name, role_or_class, code_hash, expires_at, status)
+      VALUES ('staff', ?, ?, ?, ?, ?, ?, 'issued')
+    `).run(user.username, user.id, user.full_name, user.role, codeHash, expiresAt);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  logActivity({
+    category: 'system',
+    severity: 'info',
+    title: `Reset code issued for @${user.username}`,
+    message: `Admin generated a 15-minute 6-digit password reset code for ${user.full_name}.`,
+    actor: req.user.full_name,
+  });
+
+  res.json({ ok: true, code, expiresAt, username: user.username, fullName: user.full_name });
+}));
+
+app.post('/api/password-resets/:id/dismiss', requireAuth, requireRoles('admin'), safe((req, res) => {
+  db.prepare(`UPDATE password_reset_requests SET status = 'dismissed', code_hash = '' WHERE id = ?`).run(Number(req.params.id));
+  res.json({ ok: true });
 }));
 
 // ---------------- DASHBOARD ----------------

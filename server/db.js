@@ -299,6 +299,21 @@ export function initSchema() {
       created_at TEXT DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS password_reset_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_type TEXT NOT NULL DEFAULT 'staff' CHECK(account_type IN ('staff','student')),
+      identifier TEXT NOT NULL,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
+      full_name TEXT DEFAULT '',
+      role_or_class TEXT DEFAULT '',
+      note TEXT DEFAULT '',
+      code_hash TEXT DEFAULT '',
+      expires_at TEXT,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','issued','completed','dismissed')),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_students_class ON students(class_num, section, status);
     CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance(date);
     CREATE INDEX IF NOT EXISTS idx_attendance_student ON attendance(student_id, date);
@@ -360,6 +375,12 @@ export function initSchema() {
     db.exec(`ALTER TABLE activity_logs ADD COLUMN entity_id INTEGER;`);
     db.exec(`CREATE INDEX IF NOT EXISTS idx_activity_logs_entity ON activity_logs(category, entity_id, id DESC);`);
   }
+
+  // Clear legacy personal gift dedication string if still present
+  db.prepare(`
+    UPDATE settings SET value = ''
+    WHERE key = 'dedication_note' AND value LIKE '%very first mentor%'
+  `).run();
 }
 
 export function getClassGroup(classNum, stream = 'General') {

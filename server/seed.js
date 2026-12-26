@@ -39,7 +39,7 @@ export function seedDatabase({ force = false } = {}) {
   const defaultSettings = {
     school_name: 'SRMS College',
     tagline: 'Nurturing Knowledge, Character & Excellence (Classes I – XII)',
-    dedication_note: 'A token of gratitude for our very first mentor — shaping young minds from Class 1 to 12.',
+    dedication_note: '',
     principal_name: 'Shri Rajeshwar Sharma',
     address: 'Station Road, Civil Lines, Lucknow – 226001',
     phone: '+91 98765 43210',

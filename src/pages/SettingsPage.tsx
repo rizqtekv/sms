@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Save, Download, RotateCcw, Lock, Heart, Upload, Users, UserPlus, Trash2, KeyRound, GraduationCap, Sun, Moon } from 'lucide-react';
+import { Save, Download, RotateCcw, Lock, Upload, Users, UserPlus, Trash2, KeyRound, GraduationCap, Sun, Moon, Copy, ShieldAlert, X } from 'lucide-react';
 import { api } from '../api';
 import { SchoolSettings, User } from '../types';
 import { Badge } from '../components/ui';
@@ -22,18 +22,36 @@ export function SettingsPage({
   const logoInputRef = useRef<HTMLInputElement>(null);
   const { theme, setTheme } = useTheme();
 
-  // Staff User Accounts Management
+  // Staff User Accounts & Password Reset Queue
   const [accounts, setAccounts] = useState<any[]>([]);
   const [accForm, setAccForm] = useState({ username: '', password: '', full_name: '', role: 'teacher' });
+  const [resetRequests, setResetRequests] = useState<any[]>([]);
+  const [issuedCode, setIssuedCode] = useState<{ code: string; username: string; fullName: string; expiresAt: string } | null>(null);
 
   const isAdmin = user.role === 'admin';
 
   const loadAccounts = useCallback(async () => {
     if (!isAdmin) return;
     try {
-      setAccounts(await api('/api/users'));
+      const [u, r] = await Promise.all([api('/api/users'), api('/api/password-resets')]);
+      setAccounts(u);
+      setResetRequests(r);
     } catch {}
   }, [isAdmin]);
+
+  const issueResetCode = async (userId: number) => {
+    try {
+      const res = await api<{ code: string; username: string; fullName: string; expiresAt: string }>(
+        `/api/users/${userId}/issue-reset-code`,
+        { method: 'POST' }
+      );
+      setIssuedCode(res);
+      notify('success', `Generated 6-digit reset code for @${res.username} (valid 15 mins)`);
+      loadAccounts();
+    } catch (err: any) {
+      notify('error', err.message);
+    }
+  };
 
   useEffect(() => {
     loadAccounts();
@@ -203,10 +221,10 @@ export function SettingsPage({
             <input disabled={!isAdmin} value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} className="w-full px-3.5 py-2 rounded-xl border border-stone-300 disabled:bg-stone-50" />
           </div>
           <div className="sm:col-span-2">
-            <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-800 mb-1">
-              <Heart className="w-3.5 h-3.5 text-amber-600" /> Gift Dedication Note (shown on Login & Dashboard)
+            <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1">
+              Institution Subtitle / Mission (Optional)
             </label>
-            <textarea disabled={!isAdmin} rows={2} value={form.dedication_note} onChange={(e) => setForm({ ...form, dedication_note: e.target.value })} className="w-full px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50/40 disabled:bg-stone-50" />
+            <textarea disabled={!isAdmin} rows={2} value={form.dedication_note} onChange={(e) => setForm({ ...form, dedication_note: e.target.value })} placeholder="Optional short motto or mission statement" className="w-full px-3.5 py-2 rounded-xl border border-stone-300 disabled:bg-stone-50" />
           </div>
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1">Principal Name</label>
@@ -288,11 +306,19 @@ export function SettingsPage({
                   <p className="font-bold text-stone-900">{a.full_name}</p>
                   <p className="text-stone-500 font-mono">@{a.username}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 flex-wrap justify-end">
                   <Badge tone={a.role === 'admin' ? 'amber' : a.role === 'teacher' ? 'teal' : 'emerald'}>{a.role}</Badge>
                   <button
                     type="button"
-                    title="Reset password"
+                    title="Generate 6-digit Forgot Password reset code"
+                    onClick={() => issueResetCode(a.id)}
+                    className="px-2 py-1 rounded-lg border border-stone-200 text-[11px] font-semibold text-[#0f4c5c] hover:bg-teal-50 cursor-pointer"
+                  >
+                    Issue Code
+                  </button>
+                  <button
+                    type="button"
+                    title="Reset password directly"
                     onClick={async () => {
                       const next = window.prompt(`Enter new password for @${a.username} (min 6 chars):`);
                       if (!next || next.length < 6) return;
@@ -330,6 +356,88 @@ export function SettingsPage({
               </div>
             ))}
           </div>
+
+          {/* Newly Generated 6-Digit Reset Code Banner */}
+          {issuedCode && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-emerald-900">
+                  One-time reset code for {issuedCode.fullName} (@{issuedCode.username})
+                </p>
+                <p className="text-[11px] text-emerald-800 mt-0.5">
+                  Share this code privately — valid for 15 minutes until used.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xl font-extrabold tracking-[0.25em] px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-900">
+                  {issuedCode.code}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(issuedCode.code).catch(() => {});
+                    notify('success', `Copied code ${issuedCode.code}`);
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Copy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIssuedCode(null)}
+                  className="p-1.5 rounded-lg text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Pending Forgot Password Requests Queue */}
+          {resetRequests.length > 0 && (
+            <div className="pt-2 space-y-2">
+              <p className="text-xs font-bold text-amber-800 flex items-center gap-1.5">
+                <ShieldAlert className="w-3.5 h-3.5" /> Pending Password Reset Requests ({resetRequests.length})
+              </p>
+              <div className="rounded-xl border border-amber-200 bg-amber-50/60 divide-y divide-amber-200/60 overflow-hidden">
+                {resetRequests.map((r) => (
+                  <div key={r.id} className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-bold text-stone-900">
+                        {r.full_name || r.identifier}{' '}
+                        <span className="font-mono font-normal text-stone-500">({r.identifier})</span>
+                      </p>
+                      <p className="text-[11px] text-stone-600">
+                        {r.account_type === 'student' ? 'Student' : 'Staff'} • {r.role_or_class}
+                        {r.note ? ` • “${r.note}”` : ''} • {r.status}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {r.account_type === 'staff' && r.user_id && (
+                        <button
+                          type="button"
+                          onClick={() => issueResetCode(r.user_id)}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#0f4c5c] hover:bg-[#0c3f4d] text-white text-[11px] font-bold cursor-pointer"
+                        >
+                          Generate Code
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await api(`/api/password-resets/${r.id}/dismiss`, { method: 'POST' });
+                          loadAccounts();
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-600 text-[11px] font-semibold cursor-pointer"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
