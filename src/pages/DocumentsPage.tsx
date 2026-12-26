@@ -8,8 +8,9 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import { SchoolSettings, Student } from '../types';
-import { classRoman, formatDate, getInitials } from '../utils';
-import { Badge, LoadingState } from '../components/ui';
+import { classRoman, formatDate } from '../utils';
+import { Badge } from '../components/ui';
+import { IdCardStudio } from '../components/IdCardStudio';
 
 export function DocumentsPage({
   school,
@@ -245,81 +246,12 @@ export function DocumentsPage({
 
       {/* BULK ID CARDS TAB */}
       {tab === 'ids' && (
-        <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-stone-200 p-4 flex flex-wrap items-center justify-between gap-3 no-print">
-            <div className="flex items-center gap-3">
-              <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white font-semibold">
-                <option value="all">All Active Students ({students.length})</option>
-                {Array.from({ length: 12 }, (_, i) => (
-                  <option key={i + 1} value={i + 1}>Class {classRoman(i + 1)}</option>
-                ))}
-              </select>
-            </div>
-            <button
-              onClick={() => window.print()}
-              disabled={!students.length}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0f4c5c] hover:bg-[#0c3f4d] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-            >
-              <Printer className="w-4 h-4" /> Print A4 ID Card Sheet ({students.length})
-            </button>
-          </div>
-
-          {loading ? (
-            <LoadingState label="Generating ID cards..." />
-          ) : students.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-stone-200 py-14 text-center text-sm text-stone-500">
-              No students found for ID cards.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 print:grid-cols-2 print:gap-3">
-              {students.map((s) => (
-                <div key={s.id} className="bg-white rounded-xl border-2 border-[#0f4c5c]/80 overflow-hidden shadow-sm break-inside-avoid">
-                  <div className="bg-[#0f4c5c] text-white px-3 py-2.5 flex items-center gap-2">
-                    {logo ? (
-                      <img src={logo} alt="" className="w-7 h-7 rounded bg-white p-0.5 object-contain shrink-0" />
-                    ) : (
-                      <div className="w-7 h-7 rounded bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0">
-                        <GraduationCap className="w-4 h-4" />
-                      </div>
-                    )}
-                    <div className="min-w-0 leading-tight">
-                      <p className="font-bold text-[11px] truncate">{school.school_name}</p>
-                      <p className="text-[9px] text-amber-200 uppercase tracking-wider">Identity Card • {school.academic_year}</p>
-                    </div>
-                  </div>
-                  <div className="p-3.5 text-center space-y-2">
-                    {(s as any).photo_data ? (
-                      <img
-                        src={(s as any).photo_data}
-                        alt={s.full_name}
-                        className="w-16 h-16 rounded-xl object-cover mx-auto border-2 border-[#0f4c5c]/20"
-                      />
-                    ) : (
-                      <div className="w-16 h-16 rounded-xl bg-teal-50 border-2 border-teal-200 text-[#0f4c5c] font-bold text-lg flex items-center justify-center mx-auto">
-                        {getInitials(s.full_name)}
-                      </div>
-                    )}
-                    <div>
-                      <p className="font-bold text-stone-900 text-sm leading-tight">{s.full_name}</p>
-                      <p className="text-[11px] font-semibold text-[#0f4c5c]">
-                        Class {classRoman(s.class_num)}–{s.section} • Roll #{s.roll_no}
-                      </p>
-                    </div>
-                    <div className="text-[10px] text-left bg-[#faf9f6] border border-stone-200 rounded-lg p-2 space-y-0.5 text-stone-700">
-                      <p><span className="text-stone-400">Adm No:</span> <strong className="font-mono">{s.admission_no}</strong></p>
-                      <p><span className="text-stone-400">Guardian:</span> <strong>{s.guardian_name}</strong></p>
-                      <p><span className="text-stone-400">Phone:</span> <strong>{s.guardian_phone || '—'}</strong></p>
-                      <p><span className="text-stone-400">Blood Grp:</span> <strong>{s.blood_group || '—'}</strong></p>
-                    </div>
-                  </div>
-                  <div className="bg-amber-50 border-t border-amber-200/70 px-3 py-1.5 text-center text-[9px] text-amber-900 font-semibold">
-                    {school.phone || school.address || 'Principal Authorized'}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <IdCardStudio
+          school={school}
+          students={students}
+          loading={loading}
+          notify={notify}
+        />
       )}
 
       {/* HISTORY TAB */}
