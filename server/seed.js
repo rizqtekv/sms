@@ -41,7 +41,7 @@ export function seedDatabase({ force = false } = {}) {
     tagline: 'Nurturing Knowledge, Character & Excellence (Classes I – XII)',
     dedication_note: '',
     principal_name: 'Shri Rajeshwar Sharma',
-    address: 'Station Road, Civil Lines, Lucknow – 226001',
+    address: 'Itauaa Kedarnath Bhojipura Bareilly 243202',
     phone: '+91 98765 43210',
     email: 'office@srmscollege.edu.in',
     website: 'www.srmscollege.edu.in',

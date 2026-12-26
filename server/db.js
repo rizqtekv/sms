@@ -381,6 +381,12 @@ export function initSchema() {
     UPDATE settings SET value = ''
     WHERE key = 'dedication_note' AND value LIKE '%very first mentor%'
   `).run();
+
+  // Replace placeholder school address with SRMS College real address
+  db.prepare(`
+    UPDATE settings SET value = 'Itauaa Kedarnath Bhojipura Bareilly 243202'
+    WHERE key = 'address' AND (value = '' OR value LIKE '%Lucknow%')
+  `).run();
 }
 
 export function getClassGroup(classNum, stream = 'General') {
