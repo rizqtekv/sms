@@ -86,9 +86,9 @@ export function StatCard({
   return (
     <div className="bg-white rounded-2xl border border-stone-200/80 p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between gap-2.5 sm:gap-3">
-        <div className="min-w-0">
-          <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-stone-500 truncate">{label}</p>
-          <p className="text-xl sm:text-2xl font-bold text-stone-900 mt-1 sm:mt-1.5 font-display truncate">{value}</p>
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">{label}</p>
+          <p className="text-xl sm:text-[22px] xl:text-2xl font-bold text-stone-900 mt-1 sm:mt-1.5 font-display tracking-tight whitespace-nowrap">{value}</p>
           {sub && <p className="text-[11px] sm:text-xs text-stone-500 mt-1 leading-snug">{sub}</p>}
         </div>
         <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 ${iconBg[accent]}`}>
